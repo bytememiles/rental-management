@@ -1,5 +1,5 @@
 class ListingTourSerializer
-  FIELDS = %i[email id rating tour_at].freeze
+  FIELDS = %i[email hidden_at id rating tour_at].freeze
 
   def initialize(tour:)
     @tour = tour
@@ -12,6 +12,7 @@ class ListingTourSerializer
   def as_json
     {
       email: tour.email,
+      hidden_at: tour.hidden_at,
       id: tour.id,
       rating: tour.rating,
       tour_at: tour.tour_at

@@ -39,7 +39,7 @@ RSpec.describe "Listing Inquiries", type: :request do
 
       body = JSON.parse(response.body)
       expect(body["data"].length).to(eq(1))
-      expect(body["data"][0]).to(include("email", "inquiry_at", "source"))
+      expect(body["data"][0]).to(include("email", "inquiry_at", "source", "hidden_at"))
       expect(body["pagy"]).to(include("count" => 1, "page" => 1, "pages" => 1))
     end
 
@@ -60,6 +60,32 @@ RSpec.describe "Listing Inquiries", type: :request do
 
       get("/api/v1/listings/#{other_listing.id}/inquiries")
       expect(response).to(have_http_status(:not_found))
+    end
+  end
+
+  describe "PATCH /listings/:listing_id/inquiries/:id" do
+    it "can hide and unhide an inquiry for admins" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      inquiry = listing.rental_listing_inquiries.first
+
+      patch("/api/v1/listings/#{listing.id}/inquiries/#{inquiry.id}", params: {hidden: true})
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).not_to(be_nil)
+
+      patch("/api/v1/listings/#{listing.id}/inquiries/#{inquiry.id}", params: {hidden: false})
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).to(be_nil)
+    end
+
+    it "returns 422 if hidden param is missing" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      inquiry = listing.rental_listing_inquiries.first
+      patch("/api/v1/listings/#{listing.id}/inquiries/#{inquiry.id}")
+      expect(response).to(have_http_status(:unprocessable_entity))
     end
   end
 end

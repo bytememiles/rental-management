@@ -5,6 +5,7 @@ RSpec.describe ListingTourSerializer do
     instance_double(
       RentalListingTour,
       email: "visitor@example.com",
+      hidden_at: nil,
       id: 42,
       rating: 4,
       tour_at: Time.zone.parse("2026-03-15 10:00:00")
@@ -19,6 +20,7 @@ RSpec.describe ListingTourSerializer do
         eq(
           {
             email: "visitor@example.com",
+            hidden_at: nil,
             id: 42,
             rating: 4,
             tour_at: Time.zone.parse("2026-03-15 10:00:00")

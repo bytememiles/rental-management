@@ -11,6 +11,7 @@ RSpec.describe ListingApplicationSerializer do
       RentalListingApplication,
       application_identifier: "APP-001",
       application_score: 720,
+      hidden_at: nil,
       id: 99,
       rental_application:,
       submitted_at: Time.zone.parse("2026-03-20 09:00:00")
@@ -27,6 +28,7 @@ RSpec.describe ListingApplicationSerializer do
             application_identifier: "APP-001",
             application_score: 720,
             emails: ["alice@example.com", "bob@example.com"],
+            hidden_at: nil,
             id: 99,
             submitted_at: Time.zone.parse("2026-03-20 09:00:00")
           }

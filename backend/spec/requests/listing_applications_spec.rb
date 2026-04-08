@@ -45,7 +45,7 @@ RSpec.describe "Listing Applications", type: :request do
 
       body = JSON.parse(response.body)
       expect(body["data"].length).to(eq(1))
-      expect(body["data"][0]).to(include("application_identifier", "application_score", "submitted_at"))
+      expect(body["data"][0]).to(include("application_identifier", "application_score", "submitted_at", "hidden_at"))
       expect(body["data"][0]["emails"]).to(eq(["tenant@example.com"]))
       expect(body["pagy"]).to(include("count" => 1, "page" => 1, "pages" => 1))
     end
@@ -67,6 +67,27 @@ RSpec.describe "Listing Applications", type: :request do
 
       get("/api/v1/listings/#{other_listing.id}/applications")
       expect(response).to(have_http_status(:not_found))
+    end
+  end
+
+  describe "PATCH /listings/:listing_id/applications/:id" do
+    it "can hide and unhide an application for admins" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      patch(
+        "/api/v1/listings/#{listing.id}/applications/#{listing_application.id}",
+        params: {hidden: true}
+      )
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).not_to(be_nil)
+
+      patch(
+        "/api/v1/listings/#{listing.id}/applications/#{listing_application.id}",
+        params: {hidden: false}
+      )
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).to(be_nil)
     end
   end
 end

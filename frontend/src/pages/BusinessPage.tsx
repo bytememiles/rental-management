@@ -1,6 +1,5 @@
 import {
   Box,
-  Code,
   Collapsible,
   Container,
   Heading,

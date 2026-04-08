@@ -17,12 +17,12 @@ class Ability
 
   def admin_abilities
     can(:manage, RentalListing)
-    NESTED_MODELS.each { |model| can(:read, model) }
+    NESTED_MODELS.each { |model| can(%i[read update], model) }
   end
 
   def owner_abilities(owner_id)
     identifiers = RentalPropertyPlan.where(owner_id:).pluck(:property_identifier)
     can(:read, RentalListing, identifier: identifiers)
-    NESTED_MODELS.each { |model| can(:read, model, rental_listing: {identifier: identifiers}) }
+    NESTED_MODELS.each { |model| can(%i[read update], model, rental_listing: {identifier: identifiers}) }
   end
 end

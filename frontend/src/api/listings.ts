@@ -56,6 +56,7 @@ export interface ListingInquiry {
   email: string;
   has_cats: boolean;
   has_dogs: boolean;
+  hidden_at: string | null;
   id: number;
   inquiry_at: string;
   lease_length: string | null;
@@ -65,6 +66,7 @@ export interface ListingInquiry {
 
 export interface ListingTour {
   email: string;
+  hidden_at: string | null;
   id: number;
   rating: number | null;
   tour_at: string;
@@ -74,8 +76,36 @@ export interface ListingApplication {
   application_identifier: string;
   application_score: number | null;
   emails: string[];
+  hidden_at: string | null;
   id: number;
   submitted_at: string;
+}
+
+export interface ListingLead {
+  email: string;
+  stage: "inquiry" | "tour" | "application";
+  last_activity_at: string;
+  latest_inquiry_at: string | null;
+  latest_tour_at: string | null;
+  latest_application_at: string | null;
+  inquiries_count: number;
+  tours_count: number;
+  applications_count: number;
+}
+
+export interface LeadTimelineItem {
+  activity_type: "inquiry" | "tour" | "application";
+  activity_id: number;
+  occurred_at: string;
+  hidden_at: string | null;
+  message: string | null;
+  source: string | null;
+  desired_move_in: string | null;
+  lease_length: string | null;
+  rating: number | null;
+  application_identifier: string | null;
+  application_score: number | null;
+  submitted_at: string | null;
 }
 
 export async function fetchListings(
@@ -95,10 +125,11 @@ export async function fetchListing(id: number): Promise<ListingDetail> {
 export async function fetchListingInquiries(
   listingId: number,
   page = 1,
+  includeHidden = false,
 ): Promise<PaginatedResponse<ListingInquiry>> {
   const response = await client.get<PaginatedResponse<ListingInquiry>>(
     `/listings/${listingId}/inquiries`,
-    { params: { page } },
+    { params: { page, include_hidden: includeHidden } },
   );
   return response.data;
 }
@@ -106,10 +137,11 @@ export async function fetchListingInquiries(
 export async function fetchListingTours(
   listingId: number,
   page = 1,
+  includeHidden = false,
 ): Promise<PaginatedResponse<ListingTour>> {
   const response = await client.get<PaginatedResponse<ListingTour>>(
     `/listings/${listingId}/tours`,
-    { params: { page } },
+    { params: { page, include_hidden: includeHidden } },
   );
   return response.data;
 }
@@ -117,10 +149,72 @@ export async function fetchListingTours(
 export async function fetchListingApplications(
   listingId: number,
   page = 1,
+  includeHidden = false,
 ): Promise<PaginatedResponse<ListingApplication>> {
   const response = await client.get<PaginatedResponse<ListingApplication>>(
     `/listings/${listingId}/applications`,
-    { params: { page } },
+    { params: { page, include_hidden: includeHidden } },
+  );
+  return response.data;
+}
+
+export async function fetchListingLeads(
+  listingId: number,
+  page = 1,
+  includeHidden = false,
+): Promise<PaginatedResponse<ListingLead>> {
+  const response = await client.get<PaginatedResponse<ListingLead>>(
+    `/listings/${listingId}/leads`,
+    { params: { page, include_hidden: includeHidden } },
+  );
+  return response.data;
+}
+
+export async function fetchLeadTimeline(
+  listingId: number,
+  email: string,
+  page = 1,
+  includeHidden = false,
+): Promise<PaginatedResponse<LeadTimelineItem>> {
+  const response = await client.get<PaginatedResponse<LeadTimelineItem>>(
+    `/listings/${listingId}/leads/${encodeURIComponent(email)}`,
+    { params: { page, include_hidden: includeHidden } },
+  );
+  return response.data;
+}
+
+export async function setListingInquiryHidden(
+  listingId: number,
+  inquiryId: number,
+  hidden: boolean,
+): Promise<ListingInquiry> {
+  const response = await client.patch<ListingInquiry>(
+    `/listings/${listingId}/inquiries/${inquiryId}`,
+    { hidden },
+  );
+  return response.data;
+}
+
+export async function setListingTourHidden(
+  listingId: number,
+  tourId: number,
+  hidden: boolean,
+): Promise<ListingTour> {
+  const response = await client.patch<ListingTour>(
+    `/listings/${listingId}/tours/${tourId}`,
+    { hidden },
+  );
+  return response.data;
+}
+
+export async function setListingApplicationHidden(
+  listingId: number,
+  applicationId: number,
+  hidden: boolean,
+): Promise<ListingApplication> {
+  const response = await client.patch<ListingApplication>(
+    `/listings/${listingId}/applications/${applicationId}`,
+    { hidden },
   );
   return response.data;
 }

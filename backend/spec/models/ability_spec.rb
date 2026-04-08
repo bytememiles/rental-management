@@ -22,6 +22,12 @@ RSpec.describe Ability, type: :model do
       expect(ability.can?(:read, RentalListingInquiry)).to(be(true))
       expect(ability.can?(:read, RentalListingTour)).to(be(true))
     end
+
+    it "can update nested resources" do
+      expect(ability.can?(:update, RentalListingApplication)).to(be(true))
+      expect(ability.can?(:update, RentalListingInquiry)).to(be(true))
+      expect(ability.can?(:update, RentalListingTour)).to(be(true))
+    end
   end
 
   describe "owner" do
@@ -39,6 +45,16 @@ RSpec.describe Ability, type: :model do
 
     it "cannot manage listings" do
       expect(ability.can?(:manage, RentalListing)).to(be(false))
+    end
+
+    it "can update nested resources for owned listings" do
+      inquiry = create(:rental_listing_inquiry, rental_listing: listing)
+      tour = create(:rental_listing_tour, rental_listing: listing)
+      application = create(:rental_listing_application, rental_listing: listing)
+
+      expect(ability.can?(:update, inquiry)).to(be(true))
+      expect(ability.can?(:update, tour)).to(be(true))
+      expect(ability.can?(:update, application)).to(be(true))
     end
   end
 

@@ -1,5 +1,16 @@
 class ListingInquirySerializer
-  FIELDS = %i[desired_move_in email has_cats has_dogs id inquiry_at lease_length message source].freeze
+  FIELDS = %i[
+    desired_move_in
+    email
+    has_cats
+    has_dogs
+    hidden_at
+    id
+    inquiry_at
+    lease_length
+    message
+    source
+  ].freeze
 
   def initialize(inquiry:)
     @inquiry = inquiry

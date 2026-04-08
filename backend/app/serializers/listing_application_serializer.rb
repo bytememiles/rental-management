@@ -12,6 +12,7 @@ class ListingApplicationSerializer
       application_identifier: application.application_identifier,
       application_score: application.application_score,
       emails: application.rental_application.rental_applicants.map(&:email).sort,
+      hidden_at: application.hidden_at,
       id: application.id,
       submitted_at: application.submitted_at
     }

@@ -39,7 +39,7 @@ RSpec.describe "Listing Tours", type: :request do
 
       body = JSON.parse(response.body)
       expect(body["data"].length).to(eq(1))
-      expect(body["data"][0]).to(include("email", "rating", "tour_at"))
+      expect(body["data"][0]).to(include("email", "rating", "tour_at", "hidden_at"))
       expect(body["pagy"]).to(include("count" => 1, "page" => 1, "pages" => 1))
     end
 
@@ -60,6 +60,23 @@ RSpec.describe "Listing Tours", type: :request do
 
       get("/api/v1/listings/#{other_listing.id}/tours")
       expect(response).to(have_http_status(:not_found))
+    end
+  end
+
+  describe "PATCH /listings/:listing_id/tours/:id" do
+    it "can hide and unhide a tour for admins" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      tour = listing.rental_listing_tours.first
+
+      patch("/api/v1/listings/#{listing.id}/tours/#{tour.id}", params: {hidden: true})
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).not_to(be_nil)
+
+      patch("/api/v1/listings/#{listing.id}/tours/#{tour.id}", params: {hidden: false})
+      expect(response).to(have_http_status(:ok))
+      expect(JSON.parse(response.body)["hidden_at"]).to(be_nil)
     end
   end
 end
