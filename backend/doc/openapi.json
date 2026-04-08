@@ -1,0 +1,231 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Interview Challenge API",
+    "version": "1.0.0"
+  },
+  "servers": [],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "show",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "returns ok status JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session": {
+      "delete": {
+        "summary": "destroy",
+        "tags": [
+          "Session"
+        ],
+        "responses": {
+          "200": {
+            "description": "clears the session and returns ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "show",
+        "tags": [
+          "Session"
+        ],
+        "responses": {
+          "200": {
+            "description": "returns user JSON when logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "owner_id": {
+                      "nullable": true
+                    },
+                    "role": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "id",
+                    "owner_id",
+                    "role"
+                  ]
+                },
+                "example": {
+                  "email": "test@example.com",
+                  "id": 15,
+                  "owner_id": null,
+                  "role": "default"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "prevents subsequent authenticated requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Not authenticated"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "create",
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "remember": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              },
+              "example": {
+                "email": "test@example.com",
+                "password": "password123",
+                "remember": "true"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "sets a persistent cookie when remember is true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "owner_id": {
+                      "nullable": true
+                    },
+                    "role": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "id",
+                    "owner_id",
+                    "role"
+                  ]
+                },
+                "example": {
+                  "email": "test@example.com",
+                  "id": 12,
+                  "owner_id": null,
+                  "role": "default"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "returns 401 with nonexistent email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Invalid email or password"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

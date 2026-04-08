@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Show the top 20 owner accounts ranked by richness of listing data
+# (signed leases, applications, listings, inquiries, tours).
+#
+# Usage:
+#   bin/top-users
+
+cd "$(dirname "$0")/.."
+
+docker compose exec -T backend bundle exec rails runner - <<'RUBY'
+sql = <<~SQL
+  SELECT
+    u.email,
+    COUNT(DISTINCT rl.id)                                                        AS listings,
+    COUNT(DISTINCT rla.id)                                                       AS applications,
+    COUNT(DISTINCT CASE WHEN rle.status = 'fully_signed' THEN rle.id END)        AS signed_leases,
+    COUNT(DISTINCT rle.id)                                                       AS total_leases,
+    COUNT(DISTINCT rli.id)                                                       AS inquiries,
+    COUNT(DISTINCT rlt.id)                                                       AS tours
+  FROM users u
+  JOIN owners o                        ON o.id = u.owner_id
+  JOIN rental_property_plans rpp       ON rpp.owner_id = o.id
+  LEFT JOIN rental_listings rl         ON rl.identifier = rpp.property_identifier
+  LEFT JOIN rental_listing_applications rla ON rla.rental_listing_id = rl.id
+  LEFT JOIN rental_leases rle          ON rle.id = rla.rental_lease_id
+  LEFT JOIN rental_listing_inquiries rli ON rli.rental_listing_id = rl.id
+  LEFT JOIN rental_listing_tours rlt   ON rlt.rental_listing_id = rl.id
+  GROUP BY u.email
+  ORDER BY
+    signed_leases DESC,
+    applications  DESC,
+    listings      DESC,
+    inquiries     DESC,
+    tours         DESC
+  LIMIT 20
+SQL
+
+rows = ActiveRecord::Base.connection.execute(sql)
+
+header = format(
+  "%-40s %8s %8s %13s %12s %9s %5s",
+  "email", "listings", "apps", "signed_leases", "total_leases", "inquiries", "tours"
+)
+puts header
+puts "-" * header.length
+
+rows.each do |r|
+  puts format(
+    "%-40s %8d %8d %13d %12d %9d %5d",
+    r["email"],
+    r["listings"],
+    r["applications"],
+    r["signed_leases"],
+    r["total_leases"],
+    r["inquiries"],
+    r["tours"]
+  )
+end
+RUBY

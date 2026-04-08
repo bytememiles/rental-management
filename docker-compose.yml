@@ -1,0 +1,144 @@
+name: product-engineering-test
+
+services:
+  db:
+    image: imresamu/postgis:18-3.6
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "${BACKEND_PORT:-4242}:${BACKEND_PORT:-4242}"
+    volumes:
+      - ./backend:/app
+      - bundle_cache:/bundle
+    environment:
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-5173}
+      DATABASE_URL: postgis://postgres:postgres@db:5432/backend_development
+      PIDFILE: /tmp/server.pid
+      PORT: ${BACKEND_PORT:-4242}
+      RAILS_ENV: development
+      RAILS_MAX_THREADS: "1"
+      REDIS_URL: redis://redis:6379/0
+      SIMULATED_LATENCY_MS: "250"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    entrypoint: ["/app/bin/docker-entrypoint"]
+    command: ["bundle", "exec", "rails", "server", "-b", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:${BACKEND_PORT:-4242}/api/v1/up || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  sidekiq:
+    build:
+      context: ./backend
+    volumes:
+      - ./backend:/app
+      - bundle_cache:/bundle
+    environment:
+      DATABASE_URL: postgis://postgres:postgres@db:5432/backend_development
+      PORT: ${BACKEND_PORT:-4242}
+      RAILS_ENV: development
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["bundle", "exec", "sidekiq"]
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.58.2-noble
+    command: xvfb-run npx -y playwright@1.58.2 run-server --port 6677 --host 0.0.0.0
+    network_mode: "service:test-runner"
+    init: true
+    depends_on:
+      - test-runner
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:6677/json || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-5173}:${FRONTEND_PORT:-5173}"
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+    environment:
+      API_URL: http://backend:${BACKEND_PORT:-4242}
+      PORT: ${FRONTEND_PORT:-5173}
+    entrypoint: ["/app/bin/docker-entrypoint"]
+    command: ["bunx", "vite", "dev"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf http://127.0.0.1:${FRONTEND_PORT:-5173}/ || exit 1",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  test-runner:
+    image: node:24-bookworm
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - test_runner_node_modules:/app/node_modules
+    command:
+      - sh
+      - -lc
+      - |
+        if [ ! -x /app/node_modules/.bin/playwright ] || [ ! -x /app/node_modules/.bin/vitest ] || [ ! -x /app/node_modules/.bin/vite ]; then
+          npm install --package-lock=false
+        fi
+        trap : TERM INT
+        sleep infinity & wait
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "test -x /app/node_modules/.bin/playwright && test -x /app/node_modules/.bin/vitest && test -x /app/node_modules/.bin/vite",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  bundle_cache:
+  postgres_data:
+  redis_data:
+  node_modules:
+  test_runner_node_modules:

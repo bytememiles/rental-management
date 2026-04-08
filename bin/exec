@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run an arbitrary command inside a Docker container from the host machine.
+# Usage:
+#   bin/exec backend bundle exec rails console
+#   bin/exec frontend bunx biome check .
+
+cd "$(dirname "$0")/.."
+
+if [[ $# -lt 2 ]]; then
+  echo "Usage: bin/exec <service> <command> [args...]"
+  echo "  e.g. bin/exec backend bundle exec rails console"
+  echo "       bin/exec frontend bunx biome check ."
+  exit 1
+fi
+
+service="$1"
+shift
+
+if docker compose ps --status running "$service" 2>/dev/null | grep -q "$service"; then
+  docker compose exec "$service" "$@"
+else
+  docker compose run --rm "$service" "$@"
+fi

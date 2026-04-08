@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Show the top 20 highest-activity and bottom 20 lowest-activity listings
+# ranked by inquiries, tours, applications, and leases.
+#
+# Usage:
+#   bin/qa-listings
+
+cd "$(dirname "$0")/.."
+
+docker compose exec -T backend bundle exec rails runner - <<'RUBY'
+sql = <<~SQL
+  SELECT
+    rl.id,
+    COUNT(DISTINCT rli.id)                                                  AS inquiries,
+    COUNT(DISTINCT rlt.id)                                                  AS tours,
+    COUNT(DISTINCT rla.id)                                                  AS applications,
+    COUNT(DISTINCT CASE WHEN rle.status = 'fully_signed' THEN rle.id END)  AS signed_leases,
+    COUNT(DISTINCT rle.id)                                                  AS total_leases,
+    COUNT(DISTINCT rli.id) +
+      COUNT(DISTINCT rlt.id) +
+      COUNT(DISTINCT rla.id) +
+      COUNT(DISTINCT rle.id)                                               AS activity_score
+  FROM rental_listings rl
+  LEFT JOIN rental_listing_inquiries rli ON rli.rental_listing_id = rl.id
+  LEFT JOIN rental_listing_tours rlt    ON rlt.rental_listing_id = rl.id
+  LEFT JOIN rental_listing_applications rla ON rla.rental_listing_id = rl.id
+  LEFT JOIN rental_leases rle           ON rle.id = rla.rental_lease_id
+  GROUP BY rl.id
+  ORDER BY activity_score DESC, signed_leases DESC, applications DESC, inquiries DESC, tours DESC
+SQL
+
+rows = ActiveRecord::Base.connection.execute(sql)
+
+header = format(
+  "%8s %9s %5s %8s %13s %12s %14s",
+  "id", "inquiries", "tours", "apps", "signed_leases", "total_leases", "activity_score"
+)
+separator = "-" * header.length
+
+format_row = ->(r) do
+  format(
+    "%8d %9d %5d %8d %13d %12d %14d",
+    r["id"],
+    r["inquiries"],
+    r["tours"],
+    r["applications"],
+    r["signed_leases"],
+    r["total_leases"],
+    r["activity_score"]
+  )
+end
+
+all = rows.to_a
+top = all.first(20)
+bottom = all.last(20)
+
+# Remove overlap if fewer than 40 total listings
+top_ids = top.map { |r| r["id"] }
+bottom = bottom.reject { |r| top_ids.include?(r["id"]) }
+
+puts "=== TOP 20 HIGHEST ACTIVITY ==="
+puts header
+puts separator
+top.each { |r| puts format_row.call(r) }
+
+puts
+puts "=== BOTTOM 20 LOWEST ACTIVITY ==="
+puts header
+puts separator
+bottom.each { |r| puts format_row.call(r) }
+RUBY

@@ -1,0 +1,38 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Test artifacts
+frontend/test-results/
+
+# Generated fixtures (intermediate artifacts from db/fixtures/generate_*.rb)
+backend/db/fixtures/rental_listings.json
+backend/db/fixtures/property_plans/
+backend/db/fixtures/listing_leases/
+backend/db/fixtures/listing_applications/
+backend/db/fixtures/listing_inquiries/
+backend/db/fixtures/listing_tours/
+
+# Plans and memory
+docs/memory/
+docs/plans/
+
+# Worktrees
+.worktrees/
+
+# Screenshots
+screenshots/
+
+# Playwright MCP
+.playwright-mcp/

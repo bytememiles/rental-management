@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run formatters inside Docker containers from the host machine.
+# Usage:
+#   bin/fmt              — format all (backend + frontend)
+#   bin/fmt backend      — rubyfmt
+#   bin/fmt frontend     — biome format
+
+cd "$(dirname "$0")/.."
+
+run_in() {
+  local service="$1"
+  shift
+  if docker compose ps --status running "$service" 2>/dev/null | grep -q "$service"; then
+    docker compose exec "$service" "$@"
+  else
+    docker compose run --rm "$service" "$@"
+  fi
+}
+
+run_backend() {
+  echo "==> Running rubyfmt..."
+  run_in backend rubyfmt -i .
+}
+
+run_frontend() {
+  echo "==> Running biome format..."
+  run_in frontend bun run format
+}
+
+fix_trailing_newlines() {
+  echo "==> Ensuring trailing newlines..."
+  git ls-files '*.json' '*.yml' '*.yaml' '*.md' '*.txt' | while read -r f; do
+    [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ] && printf '\n' >> "$f"
+  done
+}
+
+target="${1:-all}"
+
+case "$target" in
+  backend)  run_backend ;;
+  frontend) run_frontend ;;
+  all)
+    run_backend
+    run_frontend
+    ;;
+  *)
+    echo "Usage: bin/fmt [backend|frontend|all]"
+    exit 1
+    ;;
+esac
+
+fix_trailing_newlines

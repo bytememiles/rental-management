@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Prepare the Dockerized development and test environment from the host machine.
+# Usage:
+#   bin/setup          — build and start services (uses cached images)
+#   bin/setup --pull   — pull latest published images before building
+
+cd "$(dirname "$0")/.."
+
+PULL_FLAG=""
+if [[ "${1:-}" == "--pull" ]]; then
+  PULL_FLAG="--pull"
+  shift
+fi
+
+require_docker() {
+  if ! command -v docker >/dev/null 2>&1; then
+    cat <<'EOF'
+Docker is not installed or not available in PATH.
+
+Install Docker, start it, then rerun `bin/setup`.
+
+- macOS / Windows: install Docker Desktop
+- Linux: install Docker Engine and the Docker Compose plugin
+EOF
+    exit 1
+  fi
+
+  if ! docker compose version >/dev/null 2>&1; then
+    cat <<'EOF'
+Docker Compose is not available.
+
+Install or enable the Docker Compose plugin, start Docker, then rerun `bin/setup`.
+
+- Docker Desktop includes Docker Compose
+- On Linux, install Docker Engine and the Docker Compose plugin package
+EOF
+    exit 1
+  fi
+}
+
+main() {
+  require_docker
+
+  if [[ -n "$PULL_FLAG" ]]; then
+    echo "==> Pulling latest published images..."
+    docker compose pull db redis playwright test-runner
+  fi
+
+  echo "==> Building local images..."
+  docker compose build $PULL_FLAG backend frontend
+
+  echo "==> Starting and preparing reusable services..."
+  docker compose up -d --wait db redis backend frontend test-runner playwright
+
+  echo
+  echo "Setup complete."
+  echo "Reusable services are running and future commands will reuse them."
+  echo
+  echo "Common next commands:"
+  echo "  bin/test backend"
+  echo "  bin/test frontend"
+  echo "  bin/test e2e"
+  echo
+  echo "Current service status:"
+  docker compose ps
+  echo
+  echo "Stop everything with:"
+  echo "  docker compose down"
+}
+
+main "$@"

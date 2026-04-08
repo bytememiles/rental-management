@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Dump the development database as a pg_dump directory archive (zstd-compressed,
+# parallel) and package it into a single tar file suitable for committing.
+#
+# Usage:
+#   bin/db-dump              — dump to backend/db/seed.dump
+#   bin/db-dump path/to/out  — dump to a custom path
+
+cd "$(dirname "$0")/.."
+
+DB_NAME="backend_development"
+DUMP_DIR="/tmp/seed_dump"
+DUMP_TAR="/tmp/seed.dump"
+OUTPUT="${1:-backend/db/seed.dump}"
+
+echo "==> Starting db (waiting for healthy)..."
+docker compose up -d --wait db
+
+cores=$(docker compose exec -T db nproc)
+
+echo "==> Cleaning up any previous dump artifacts..."
+docker compose exec -T db rm -rf "$DUMP_DIR" "$DUMP_TAR"
+
+echo "==> Dumping $DB_NAME ($cores cores, zstd:18)..."
+docker compose exec -T db pg_dump \
+  -U postgres \
+  -d "$DB_NAME" \
+  -Fd \
+  -Z zstd:18 \
+  -j "$cores" \
+  -v \
+  --no-owner \
+  --no-privileges \
+  -f "$DUMP_DIR"
+
+echo "==> Packaging dump directory into tar..."
+docker compose exec -T db tar cf "$DUMP_TAR" -C /tmp seed_dump
+
+echo "==> Copying to $OUTPUT..."
+container=$(docker compose ps -q db)
+docker cp "$container:$DUMP_TAR" "$OUTPUT"
+
+echo "==> Cleaning up container artifacts..."
+docker compose exec -T db rm -rf "$DUMP_DIR" "$DUMP_TAR"
+
+size=$(ls -lh "$OUTPUT" | awk '{print $5}')
+echo "==> Done: $OUTPUT ($size)"

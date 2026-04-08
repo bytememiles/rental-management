@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Clean Docker resources for THIS project only (based on Compose project).
+# Usage:
+#   bin/docker-clean          — remove containers, volumes, and locally-built images
+#   bin/docker-clean --full   — also remove pulled images (db, redis, playwright, etc.)
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+rmi_mode="local"
+if [[ "${1:-}" == "--full" ]]; then
+  rmi_mode="all"
+fi
+
+echo "==> Stopping project services and removing containers, networks, volumes..."
+docker compose -f "$PROJECT_DIR/docker-compose.yml" down --volumes --remove-orphans --rmi "$rmi_mode"
+
+# Stop orphaned containers from old worktrees that may still hold project ports
+echo "==> Stopping orphaned containers on project ports..."
+for port in "${BACKEND_PORT:-4242}" "${FRONTEND_PORT:-5173}"; do
+  cid=$(docker ps -q --filter "publish=$port" 2>/dev/null)
+  if [ -n "$cid" ]; then
+    echo "  Stopping container $cid on port $port"
+    docker rm -f "$cid" 2>/dev/null || true
+  fi
+done
+
+echo "==> Removing build cache for project images..."
+# Prune dangling build cache only (safe — won't touch other projects' cached layers)
+docker builder prune -f 2>/dev/null || true
+
+echo "==> Done. Remaining project containers:"
+docker compose -f "$PROJECT_DIR/docker-compose.yml" ps -a 2>/dev/null || true

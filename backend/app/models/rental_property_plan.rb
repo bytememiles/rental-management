@@ -1,0 +1,2 @@
+class RentalPropertyPlan < ApplicationRecord
+end

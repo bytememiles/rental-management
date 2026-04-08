@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run tests inside Docker containers from the host machine.
+# Usage:
+#   bin/test                — show available targets
+#   bin/test all            — run all tests (backend + frontend + e2e)
+#   bin/test backend        — run backend tests only (rspec)
+#   bin/test frontend       — run frontend tests only (vitest)
+#   bin/test e2e            — run end-to-end tests (Playwright)
+#   bin/test openapi        — run request specs and generate OpenAPI schema
+
+cd "$(dirname "$0")/.."
+
+TEST_DATABASE_URL="postgis://postgres:postgres@db:5432/backend_test"
+
+# Ensure infrastructure services (db, redis) are running and healthy.
+ensure_infra() {
+  echo "==> Starting db and redis (waiting for healthy)..."
+  docker compose up -d --wait db redis
+}
+
+
+run_in() {
+  local service="$1"
+  shift
+  if docker compose ps --status running "$service" 2>/dev/null | grep -q "$service"; then
+    docker compose exec "$service" "$@"
+  else
+    docker compose run --rm --no-deps "$service" "$@"
+  fi
+}
+
+run_in_env() {
+  local service="$1"
+  shift
+  local env_args=()
+  # Collect -e KEY=VAL arguments
+  while [[ "$1" == *=* && "$#" -gt 1 ]]; do
+    env_args+=(-e "$1")
+    shift
+  done
+  if docker compose ps --status running "$service" 2>/dev/null | grep -q "$service"; then
+    docker compose exec "${env_args[@]}" "$service" "$@"
+  else
+    docker compose run --rm --no-deps "${env_args[@]}" "$service" "$@"
+  fi
+}
+
+run_backend() {
+  ensure_infra
+  echo "==> Running backend tests (rspec)..."
+  run_in_env backend RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" \
+    bash -c "bundle exec rails db:prepare && bundle exec rspec $*"
+}
+
+run_frontend() {
+  echo "==> Starting frontend, test-runner, and playwright sidecar..."
+  docker compose up -d --wait frontend test-runner playwright
+  echo "==> Running frontend unit tests (vitest via Bun)..."
+  run_in frontend bunx vitest run --project unit "$@"
+  echo "==> Running frontend component tests (vitest browser mode via Node)..."
+  run_in_env test-runner \
+    PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:6677 \
+    npm exec -- vitest run --project component "$@"
+}
+
+run_e2e() {
+  echo "==> Starting services for e2e tests..."
+  docker compose up -d --wait frontend test-runner playwright
+  echo "==> Running e2e tests (Playwright)..."
+  run_in_env test-runner \
+    BASE_URL=http://frontend:5173 \
+    PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:6677 \
+    npm exec -- playwright test "$@"
+}
+
+run_openapi() {
+  ensure_infra
+  echo "==> Generating OpenAPI schema from request specs..."
+  run_in_env backend RAILS_ENV=test DATABASE_URL="$TEST_DATABASE_URL" OPENAPI=1 \
+    bash -c "bundle exec rails db:prepare && bundle exec rspec spec/requests/ $*"
+  echo "==> OpenAPI schema written to backend/doc/openapi.json"
+}
+
+target="${1:-help}"
+shift 2>/dev/null || true
+
+case "$target" in
+  backend)  run_backend "$@" ;;
+  frontend) run_frontend "$@" ;;
+  e2e)      run_e2e "$@" ;;
+  openapi)  run_openapi "$@" ;;
+  all)
+    run_backend "$@"
+    run_frontend "$@"
+    run_e2e "$@"
+    ;;
+  *)
+    echo "Usage: bin/test <target> [extra args]"
+    echo ""
+    echo "Targets:"
+    echo "  backend   — run backend tests (rspec)"
+    echo "  frontend  — run frontend tests (vitest)"
+    echo "  e2e       — run end-to-end tests (Playwright)"
+    echo "  openapi   — generate OpenAPI schema from request specs"
+    echo "  all       — run backend, frontend, and e2e tests"
+    exit 1
+    ;;
+esac

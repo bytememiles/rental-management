@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Restore the development database from a pg_dump tar archive created by
+# bin/db-dump. Drops and recreates the database, then runs a parallel restore.
+#
+# Usage:
+#   bin/db-restore              — restore from backend/db/seed.dump
+#   bin/db-restore path/to/dump — restore from a custom path
+
+cd "$(dirname "$0")/.."
+
+DB_NAME="backend_development"
+DUMP_TAR="/tmp/seed.dump"
+DUMP_DIR="/tmp/seed_dump"
+INPUT="${1:-backend/db/seed.dump}"
+
+if [ ! -f "$INPUT" ]; then
+  echo "Error: $INPUT not found. Run bin/db-dump first."
+  exit 1
+fi
+
+echo "==> Starting db (waiting for healthy)..."
+docker compose up -d --wait db
+
+cores=$(docker compose exec -T db nproc)
+
+echo "==> Copying $INPUT into container..."
+container=$(docker compose ps -q db)
+docker cp "$INPUT" "$container:$DUMP_TAR"
+
+echo "==> Extracting dump archive..."
+docker compose exec -T db rm -rf "$DUMP_DIR"
+docker compose exec -T db tar xf "$DUMP_TAR" -C /tmp
+
+echo "==> Dropping and recreating $DB_NAME..."
+docker compose exec -T db psql -U postgres -c \
+  "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB_NAME' AND pid <> pg_backend_pid();" \
+  >/dev/null 2>&1 || true
+docker compose exec -T db dropdb -U postgres --if-exists "$DB_NAME"
+docker compose exec -T db createdb -U postgres "$DB_NAME"
+
+echo "==> Restoring $DB_NAME ($cores cores)..."
+docker compose exec -T db pg_restore \
+  -U postgres \
+  -d "$DB_NAME" \
+  -Fd \
+  -j "$cores" \
+  -v \
+  "$DUMP_DIR"
+
+echo "==> Cleaning up container artifacts..."
+docker compose exec -T db rm -rf "$DUMP_DIR" "$DUMP_TAR"
+
+echo "==> Done: restored $DB_NAME from $INPUT"

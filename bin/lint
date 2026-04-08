@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run linters inside Docker containers from the host machine.
+# Usage:
+#   bin/lint              — run all linters (backend + frontend)
+#   bin/lint backend      — rubocop + brakeman + bundler-audit
+#   bin/lint frontend     — tsgo typecheck + biome check
+#   bin/lint --fix        — run all linters with auto-fix where supported
+
+cd "$(dirname "$0")/.."
+
+FIX=false
+for arg in "$@"; do
+  if [[ "$arg" == "--fix" ]]; then
+    FIX=true
+  fi
+done
+
+run_in() {
+  local service="$1"
+  shift
+  if docker compose ps --status running "$service" 2>/dev/null | grep -q "$service"; then
+    docker compose exec "$service" "$@"
+  else
+    docker compose run --rm "$service" "$@"
+  fi
+}
+
+run_backend() {
+  echo "==> Running rubocop..."
+  if $FIX; then
+    run_in backend bundle exec rubocop -A
+  else
+    run_in backend bundle exec rubocop
+  fi
+
+  echo "==> Running brakeman..."
+  run_in backend bundle exec brakeman -q --no-pager
+
+  echo "==> Running bundler-audit..."
+  run_in backend bundle exec bundler-audit check --update
+}
+
+run_frontend() {
+  echo "==> Running tsgo typecheck..."
+  run_in frontend tsgo --noEmit
+
+  echo "==> Running biome check..."
+  if $FIX; then
+    run_in frontend bun run check:fix
+  else
+    run_in frontend bun run check
+  fi
+}
+
+# Parse target (skip --fix flag)
+target="all"
+for arg in "$@"; do
+  if [[ "$arg" != "--fix" ]]; then
+    target="$arg"
+    break
+  fi
+done
+
+case "$target" in
+  backend)  run_backend ;;
+  frontend) run_frontend ;;
+  all)
+    run_backend
+    run_frontend
+    ;;
+  *)
+    echo "Usage: bin/lint [backend|frontend|all] [--fix]"
+    exit 1
+    ;;
+esac

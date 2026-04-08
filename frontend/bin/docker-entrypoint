@@ -1,0 +1,6 @@
+#!/bin/bash -e
+
+# Install any missing packages
+bun install --frozen-lockfile
+
+exec "${@}"

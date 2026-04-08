@@ -1,0 +1,2 @@
+class RentalTour < ApplicationRecord
+end

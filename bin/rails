@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run a Rails command inside the backend Docker container from the host machine.
+# Usage:
+#   bin/rails console
+#   bin/rails db:migrate
+#   bin/rails generate model User name:string
+
+cd "$(dirname "$0")/.."
+
+if [[ $# -lt 1 ]]; then
+  echo "Usage: bin/rails <command> [args...]"
+  echo "  e.g. bin/rails console"
+  echo "       bin/rails db:migrate"
+  echo "       bin/rails generate model User name:string"
+  exit 1
+fi
+
+if docker compose ps --status running backend 2>/dev/null | grep -q backend; then
+  docker compose exec backend bundle exec rails "$@"
+else
+  docker compose run --rm backend bundle exec rails "$@"
+fi

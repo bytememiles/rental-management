@@ -1,0 +1,52 @@
+# rubyfmt handles formatting; rubocop-rubyfmt disables conflicting cops
+plugins:
+  - rubocop-rubyfmt
+
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - "bin/**/*"
+    - "db/fixtures/**/*"
+    - "db/schema.rb"
+
+# Ruby 4.0+ has frozen string literals by default
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+# Not useful for Rails apps
+Style/Documentation:
+  Enabled: false
+
+Metrics/ClassLength:
+  Enabled: false
+
+# Migrations are naturally long; query classes are SQL heredocs
+Metrics/AbcSize:
+  Exclude:
+    - "app/serializers/**/*"
+    - "db/migrate/**/*"
+
+Metrics/MethodLength:
+  Exclude:
+    - "app/queries/**/*"
+    - "db/migrate/**/*"
+
+# Rails generators produce block comments in spec_helper
+Style/BlockComments:
+  Exclude:
+    - "spec/spec_helper.rb"
+
+# Test blocks are naturally long
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+
+# Column names like address_1 are valid domain conventions
+Naming/VariableNumber:
+  Enabled: false
+
+# Case statements defer execution of the value expression until the case is
+# evaluated, so we don't want to force hashes instead of case-when expressions
+Style/HashLikeCase:
+  Enabled: false

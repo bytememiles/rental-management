@@ -1,0 +1,2 @@
+class RentalApplicant < ApplicationRecord
+end

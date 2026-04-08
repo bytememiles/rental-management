@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Regenerate all fixture JSON from the generator scripts, seed the database,
+# and produce a fresh seed.dump.
+#
+# Usage:
+#   bin/db-generate
+#
+# Requires rental_properties.json (committed base data) to exist in
+# backend/db/fixtures/.
+
+cd "$(dirname "$0")/.."
+
+FIXTURES="backend/db/fixtures"
+
+if [ ! -f "$FIXTURES/rental_properties.json" ]; then
+  echo "Error: $FIXTURES/rental_properties.json not found."
+  exit 1
+fi
+
+echo "==> Starting db + backend (waiting for healthy)..."
+docker compose up -d --wait db backend
+
+echo "==> Generating rental listings..."
+docker compose exec -T backend ruby db/fixtures/generate_rental_listings.rb
+
+echo "==> Generating property plans..."
+docker compose exec -T backend ruby db/fixtures/generate_property_plans.rb
+
+echo "==> Generating listing funnel..."
+docker compose exec -T backend ruby db/fixtures/generate_listing_funnel.rb
+
+echo "==> Resetting database..."
+docker compose exec -T backend bin/rails runner \
+  "ActiveRecord::Base.connection.execute(\"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()\")"
+docker compose exec -T backend bin/rails db:drop db:create db:migrate
+
+echo "==> Seeding database..."
+docker compose exec -T backend bin/rails db:seed
+
+echo "==> Dumping database..."
+bin/db-dump
+
+echo "==> Done!"
