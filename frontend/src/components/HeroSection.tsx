@@ -22,7 +22,7 @@ export function HeroSection({
       py="10"
       display="flex"
       alignItems="center"
-      overflow="hidden"
+      overflow="visible"
       bgGradient={hasPhoto ? undefined : "to-br"}
       gradientFrom={hasPhoto ? undefined : "lake.700"}
       gradientVia={hasPhoto ? undefined : "lake.600"}

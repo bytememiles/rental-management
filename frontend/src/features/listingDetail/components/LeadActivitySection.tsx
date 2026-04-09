@@ -29,6 +29,8 @@ import {
   EmptyStatePanel,
   LEAD_ACTIVITY_EMPTY_MIN_H,
 } from "@/components/EmptyStatePanel";
+import { LeadActivityFunnelStages } from "./LeadActivityFunnelStages";
+import { LeadFunnelProgress } from "./LeadFunnelProgress";
 
 export function LeadActivitySection({
   listingId,
@@ -129,8 +131,9 @@ export function LeadActivitySection({
             Lead activity
           </Heading>
           <Text fontSize="sm" color="fg.muted">
-            A unified view of inquiries, tours, and applications grouped by
-            person.
+            A lead is one person (their email). Activity usually moves inquiry →
+            tour → application; pick someone to see their full history by funnel
+            stage.
           </Text>
         </Box>
 
@@ -161,7 +164,7 @@ export function LeadActivitySection({
         </Field.Label>
         <Input
           size="md"
-          placeholder="Search by email"
+          placeholder="Search by email (e.g. sharma, kim, proton)"
           value={leadSearch}
           onChange={(e: ChangeEvent<HTMLInputElement>) =>
             setLeadSearch(e.target.value)
@@ -206,11 +209,13 @@ export function LeadActivitySection({
                         : "gray"
                   }
                 >
-                  {lead.stage}
+                  Latest: {lead.stage}
                 </Badge>
               </HStack>
 
-              <HStack mt="3" gap="3" wrap="wrap" fontSize="xs" color="fg.muted">
+              <LeadFunnelProgress lead={lead} />
+
+              <HStack mt="2" gap="3" wrap="wrap" fontSize="xs" color="fg.muted">
                 <Text>Inquiries: {lead.inquiries_count}</Text>
                 <Text>Tours: {lead.tours_count}</Text>
                 <Text>Applications: {lead.applications_count}</Text>
@@ -304,117 +309,134 @@ export function LeadActivitySection({
                       <EmptyStatePanel
                         icon={CalendarDays}
                         title="No timeline events"
-                        description="Nothing to show for this lead with the current filters (for example, activity may be hidden). Try “Show hidden” if you’re an admin, or pick another lead."
+                        description="Nothing on this page for this lead. Hidden activity is excluded unless an admin turns on “Show hidden.” Or pick another lead."
                         compact
                       />
                     </Box>
                   )}
-                  {timeline.map((item) => {
-                    const colors = activityColors(item.activity_type);
+                  {timeline.length > 0 && (
+                    <LeadActivityFunnelStages
+                      timeline={timeline}
+                      renderActivityCard={(item) => {
+                        const colors = activityColors(item.activity_type);
 
-                    return (
-                      <Box
-                        key={`${item.activity_type}-${item.activity_id}`}
-                        p="3"
-                        borderWidth="1px"
-                        borderColor="border"
-                        borderRadius="md"
-                        bg={item.hidden_at ? "bg.subtle" : "bg"}
-                        borderLeftWidth="4px"
-                        borderLeftColor={colors.border}
-                      >
-                        <HStack justify="space-between" align="start" gap="3">
-                          <Box>
-                            <HStack gap="2" wrap="wrap">
-                              <Badge
-                                variant="subtle"
-                                colorPalette={colors.palette}
-                              >
-                                {item.activity_type}
-                              </Badge>
-                              {item.hidden_at && (
-                                <Badge variant="solid" colorPalette="gray">
-                                  Hidden
-                                </Badge>
+                        return (
+                          <Box
+                            p="3"
+                            borderWidth="1px"
+                            borderColor="border"
+                            borderRadius="md"
+                            bg={item.hidden_at ? "bg.subtle" : "bg"}
+                            borderLeftWidth="4px"
+                            borderLeftColor={colors.border}
+                          >
+                            <HStack
+                              justify="space-between"
+                              align="start"
+                              gap="3"
+                            >
+                              <Box minW="0">
+                                <HStack gap="2" wrap="wrap">
+                                  <Badge
+                                    variant="subtle"
+                                    colorPalette={colors.palette}
+                                  >
+                                    {item.activity_type}
+                                  </Badge>
+                                  {item.hidden_at && (
+                                    <Badge variant="solid" colorPalette="gray">
+                                      Hidden
+                                    </Badge>
+                                  )}
+                                </HStack>
+                                <Text fontSize="xs" color="fg.muted" mt="1">
+                                  {new Date(item.occurred_at).toLocaleString()}
+                                  {item.activity_type === "inquiry" &&
+                                    item.source && <> · {item.source}</>}
+                                </Text>
+                                {item.activity_type === "inquiry" && (
+                                  <Text
+                                    fontSize="sm"
+                                    mt="2"
+                                    whiteSpace="pre-wrap"
+                                  >
+                                    {item.message ?? "—"}
+                                  </Text>
+                                )}
+                                {item.activity_type === "tour" && (
+                                  <Text fontSize="sm" mt="2">
+                                    Rating: {item.rating ?? "—"}
+                                  </Text>
+                                )}
+                                {item.activity_type === "application" && (
+                                  <Text fontSize="sm" mt="2">
+                                    {item.application_identifier} · Score{" "}
+                                    {item.application_score ?? "—"}
+                                  </Text>
+                                )}
+                              </Box>
+
+                              {isAdmin && (
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  flexShrink={0}
+                                  onClick={async () => {
+                                    const nextHidden = !item.hidden_at;
+                                    if (item.activity_type === "inquiry") {
+                                      await setListingInquiryHidden(
+                                        listingId,
+                                        item.activity_id,
+                                        nextHidden,
+                                      );
+                                    } else if (item.activity_type === "tour") {
+                                      await setListingTourHidden(
+                                        listingId,
+                                        item.activity_id,
+                                        nextHidden,
+                                      );
+                                    } else {
+                                      await setListingApplicationHidden(
+                                        listingId,
+                                        item.activity_id,
+                                        nextHidden,
+                                      );
+                                    }
+
+                                    await Promise.all([
+                                      fetchListingLeads(
+                                        listingId,
+                                        leadsPage,
+                                        includeHidden,
+                                      ).then((res) => {
+                                        setLeads(res.data);
+                                        setLeadsPagy(res.pagy);
+                                      }),
+                                      selectedLeadEmail
+                                        ? fetchLeadTimeline(
+                                            listingId,
+                                            selectedLeadEmail,
+                                            timelinePage,
+                                            includeHidden,
+                                          ).then((res) => {
+                                            setTimeline(res.data);
+                                            setTimelinePagy(res.pagy);
+                                          })
+                                        : Promise.resolve(),
+                                    ]);
+                                  }}
+                                >
+                                  {item.hidden_at ? "Unhide" : "Hide"}
+                                </Button>
                               )}
                             </HStack>
-                            <Text fontSize="xs" color="fg.muted" mt="1">
-                              {new Date(item.occurred_at).toLocaleString()}
-                            </Text>
-                            {item.activity_type === "inquiry" && (
-                              <Text fontSize="sm" mt="2" whiteSpace="pre-wrap">
-                                {item.message ?? "—"}
-                              </Text>
-                            )}
-                            {item.activity_type === "tour" && (
-                              <Text fontSize="sm" mt="2">
-                                Rating: {item.rating ?? "—"}
-                              </Text>
-                            )}
-                            {item.activity_type === "application" && (
-                              <Text fontSize="sm" mt="2">
-                                {item.application_identifier} · Score{" "}
-                                {item.application_score ?? "—"}
-                              </Text>
-                            )}
                           </Box>
+                        );
+                      }}
+                    />
+                  )}
 
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={async () => {
-                              const nextHidden = !item.hidden_at;
-                              if (item.activity_type === "inquiry") {
-                                await setListingInquiryHidden(
-                                  listingId,
-                                  item.activity_id,
-                                  nextHidden,
-                                );
-                              } else if (item.activity_type === "tour") {
-                                await setListingTourHidden(
-                                  listingId,
-                                  item.activity_id,
-                                  nextHidden,
-                                );
-                              } else {
-                                await setListingApplicationHidden(
-                                  listingId,
-                                  item.activity_id,
-                                  nextHidden,
-                                );
-                              }
-
-                              await Promise.all([
-                                fetchListingLeads(
-                                  listingId,
-                                  leadsPage,
-                                  includeHidden,
-                                ).then((res) => {
-                                  setLeads(res.data);
-                                  setLeadsPagy(res.pagy);
-                                }),
-                                selectedLeadEmail
-                                  ? fetchLeadTimeline(
-                                      listingId,
-                                      selectedLeadEmail,
-                                      timelinePage,
-                                      includeHidden,
-                                    ).then((res) => {
-                                      setTimeline(res.data);
-                                      setTimelinePagy(res.pagy);
-                                    })
-                                  : Promise.resolve(),
-                              ]);
-                            }}
-                          >
-                            {item.hidden_at ? "Unhide" : "Hide"}
-                          </Button>
-                        </HStack>
-                      </Box>
-                    );
-                  })}
-
-                  {timelinePagy.pages > 1 && (
+                  {timeline.length > 0 && timelinePagy.pages > 1 && (
                     <HStack justify="center" gap="3" pt="2">
                       <Button
                         size="sm"
