@@ -5,16 +5,22 @@ import { useDismissableLayer } from "../hooks/useDismissableLayer";
 
 export type DropdownOption = { label: string; value: string };
 
+export type DropdownTone = "onDark" | "onLight";
+
 export function Dropdown({
   value,
   onChange,
   options,
   minWidth = "240px",
+  tone = "onDark",
+  placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: DropdownOption[];
   minWidth?: string;
+  tone?: DropdownTone;
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -26,6 +32,9 @@ export function Dropdown({
     onDismiss: () => setOpen(false),
   });
 
+  const isOnLight = tone === "onLight";
+  const showPlaceholder = placeholder != null && value === "";
+
   return (
     <Box ref={rootRef} minW={minWidth} position="relative">
       <Button
@@ -33,18 +42,20 @@ export function Dropdown({
         width="full"
         justifyContent="space-between"
         variant="subtle"
-        bg="whiteAlpha.200"
-        color="accent.contrast"
-        _hover={{ bg: "whiteAlpha.300" }}
-        _active={{ bg: "whiteAlpha.300" }}
+        bg={isOnLight ? "bg.subtle" : "whiteAlpha.200"}
+        color={isOnLight ? "fg" : "accent.contrast"}
+        borderWidth={isOnLight ? "1px" : "0px"}
+        borderColor={isOnLight ? "border" : "transparent"}
+        _hover={{ bg: isOnLight ? "bg.muted" : "whiteAlpha.300" }}
+        _active={{ bg: isOnLight ? "bg.muted" : "whiteAlpha.300" }}
         fontWeight="medium"
         borderRadius="lg"
         onClick={() => setOpen((v: boolean) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Text fontSize="xs" truncate>
-          {selected?.label}
+        <Text fontSize="xs" truncate opacity={showPlaceholder ? 0.7 : 1}>
+          {showPlaceholder ? placeholder : selected?.label}
         </Text>
         <ChevronRight
           size={16}
@@ -65,8 +76,8 @@ export function Dropdown({
           zIndex="20"
           borderRadius="lg"
           borderWidth="1px"
-          borderColor="whiteAlpha.300"
-          bg="lake.900"
+          borderColor={isOnLight ? "border" : "whiteAlpha.300"}
+          bg={isOnLight ? "bg" : "lake.900"}
           overflow="hidden"
           boxShadow="lg"
         >
@@ -81,9 +92,23 @@ export function Dropdown({
                 py="2"
                 fontSize="xs"
                 cursor="pointer"
-                bg={isSelected ? "lake.700" : "transparent"}
-                color="white"
-                _hover={{ bg: isSelected ? "lake.700" : "lake.800" }}
+                bg={
+                  isSelected
+                    ? isOnLight
+                      ? "accent.subtle"
+                      : "lake.700"
+                    : "transparent"
+                }
+                color={isOnLight ? "fg" : "white"}
+                _hover={{
+                  bg: isSelected
+                    ? isOnLight
+                      ? "accent.subtle"
+                      : "lake.700"
+                    : isOnLight
+                      ? "bg.subtle"
+                      : "lake.800",
+                }}
                 onClick={() => {
                   onChange(opt.value);
                   setOpen(false);

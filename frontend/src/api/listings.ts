@@ -36,8 +36,15 @@ export interface ListingDetail extends Listing {
 
 export interface ListingFilters {
   days_on_market?: string;
+  location_query?: string;
   page?: number;
   status?: string;
+  center_lat?: string | number;
+  center_lng?: string | number;
+  radius_miles?: string | number;
+  // Advanced numeric condition builder (Rails nested params).
+  // We serialize these into `filters[<i>][field|op|value]` keys client-side.
+  [key: string]: unknown;
 }
 
 export interface PagyMeta {

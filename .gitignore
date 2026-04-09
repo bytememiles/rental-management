@@ -36,3 +36,6 @@ screenshots/
 
 # Playwright MCP
 .playwright-mcp/
+
+# Cursor plans
+.cursor/plans/

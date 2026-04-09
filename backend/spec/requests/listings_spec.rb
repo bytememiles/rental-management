@@ -66,6 +66,77 @@ RSpec.describe "Listings", type: :request do
       expect(body["data"].length).to(eq(1))
       expect(body["data"][0]["id"]).to(eq(other_listing.id))
     end
+
+    it "supports numeric advanced filters (single and multiple)" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      property.update!(beds: 2, baths: 1.5, sqft: 850, rent_amount: 2500.0)
+      other_property.update!(beds: 4, baths: 3.0, sqft: 1600, rent_amount: 4200.0)
+
+      get(
+        "/api/v1/listings",
+        params: {
+          filters: [{field: "beds", op: "gte", value: "3"}]
+        }
+      )
+      body = JSON.parse(response.body)
+      expect(body["data"].map { |r| r["id"] }).to(eq([other_listing.id]))
+
+      get(
+        "/api/v1/listings",
+        params: {
+          filters: [
+            {field: "beds", op: "gte", value: "3"},
+            {field: "rent_amount", op: "lte", value: "4500"}
+          ]
+        }
+      )
+      body = JSON.parse(response.body)
+      expect(body["data"].map { |r| r["id"] }).to(eq([other_listing.id]))
+    end
+
+    it "supports location_query against full_address" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      property.update!(full_address: "10 Market St, Austin, TX 78701")
+      other_property.update!(full_address: "99 Broadway, New York, NY 10001")
+
+      get("/api/v1/listings", params: {location_query: "Austin, TX"})
+      body = JSON.parse(response.body)
+      expect(body["data"].length).to(eq(1))
+      expect(body["data"][0]["id"]).to(eq(listing.id))
+    end
+
+    it "supports radius filtering by center + radius_miles" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      # Near NYC-ish center
+      property.update!(latitude: 40.7484, longitude: -73.9857)
+      other_property.update!(latitude: 34.0522, longitude: -118.2437) # Los Angeles
+
+      get(
+        "/api/v1/listings",
+        params: {center_lat: 40.7484, center_lng: -73.9857, radius_miles: 10}
+      )
+      body = JSON.parse(response.body)
+      expect(body["data"].map { |r| r["id"] }).to(eq([listing.id]))
+    end
+
+    it "returns 422 for invalid advanced filters" do
+      admin = create(:user, :admin)
+      sign_in(admin)
+
+      get(
+        "/api/v1/listings",
+        params: {filters: [{field: "nope", op: "gte", value: "1"}]}
+      )
+      expect(response).to(have_http_status(:unprocessable_entity))
+      body = JSON.parse(response.body)
+      expect(body["error"]).to(be_present)
+    end
   end
 
   describe "GET /listings/:id" do

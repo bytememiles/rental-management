@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Container,
   Spinner,
   useBreakpointValue,
@@ -22,9 +23,20 @@ import {
 } from "../api/listings";
 import { HeroSection } from "../components/HeroSection";
 import { PaginationControls } from "../components/PaginationControls";
+import { AdvancedSearchDrawer } from "../features/listings/advancedSearch/AdvancedSearchDrawer";
+import type {
+  ListingAdvancedFilterCondition,
+  ListingsAdvancedSearchState,
+} from "../features/listings/advancedSearch/types";
 import { ListingsControls } from "../features/listings/components/ListingsControls";
 import { type ListingSort, sortListings } from "../features/listings/utils";
 import { useRole } from "../hooks/useRole";
+import {
+  buildAdvancedFiltersQueryParams,
+  buildLocationQueryParams,
+  parseAdvancedFiltersFromSearchParams,
+  removeAdvancedFiltersQueryParams,
+} from "../utils/queryParams";
 
 const ListingsResults = lazy(() =>
   import("../features/listings/components/ListingsResults").then((m) => ({
@@ -37,6 +49,7 @@ export function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [pagy, setPagy] = useState<PagyMeta>({ count: 0, page: 1, pages: 1 });
   const { isAdmin } = useRole();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const defaultView = useBreakpointValue<"grid" | "list">({
     base: "list",
@@ -56,6 +69,27 @@ export function ListingsPage() {
       | "rent_desc"
       | "rent_asc"
       | null) ?? null;
+
+  const locationQuery = searchParams.get("location_query") ?? "";
+  const radiusMiles = searchParams.get("radius_miles") ?? "";
+  const centerLat = searchParams.get("center_lat") ?? "";
+  const centerLng = searchParams.get("center_lng") ?? "";
+  const parsedConditions = useMemo(
+    () => parseAdvancedFiltersFromSearchParams(searchParams),
+    [searchParams],
+  );
+
+  const [advancedState, setAdvancedState] =
+    useState<ListingsAdvancedSearchState>(() => ({
+      conditions: parsedConditions,
+      location: {
+        locationQuery,
+        useRadius: Boolean(radiusMiles || centerLat || centerLng),
+        radiusMiles,
+        centerLat,
+        centerLng,
+      },
+    }));
 
   const updateParams = useCallback(
     (updates: Record<string, string>) => {
@@ -80,12 +114,26 @@ export function ListingsPage() {
     if (status) filters.status = status;
     if (daysOnMarket) filters.days_on_market = daysOnMarket;
     if (page > 1) filters.page = page;
+    if (locationQuery) filters.location_query = locationQuery;
+    if (radiusMiles) filters.radius_miles = radiusMiles;
+    if (centerLat) filters.center_lat = centerLat;
+    if (centerLng) filters.center_lng = centerLng;
+    Object.assign(filters, buildAdvancedFiltersQueryParams(parsedConditions));
 
     fetchListings(filters).then((response) => {
       setListings(response.data);
       setPagy(response.pagy);
     });
-  }, [status, daysOnMarket, page]);
+  }, [
+    status,
+    daysOnMarket,
+    page,
+    locationQuery,
+    radiusMiles,
+    centerLat,
+    centerLng,
+    parsedConditions,
+  ]);
 
   useEffect(() => {
     if (!defaultView) return;
@@ -101,21 +149,54 @@ export function ListingsPage() {
   return (
     <>
       <HeroSection title="Listings">
-        <ListingsControls
-          status={status}
-          daysOnMarket={daysOnMarket}
-          sort={sort ?? ""}
-          density={density ?? ""}
-          view={(view ?? defaultView ?? "grid") as "grid" | "list"}
-          pagy={pagy}
-          onChangeStatus={(next) => updateParams({ status: next, page: "" })}
-          onChangeDaysOnMarket={(next) =>
-            updateParams({ days_on_market: next, page: "" })
-          }
-          onChangeSort={(next) => updateParams({ sort: next, page: "" })}
-          onChangeDensity={(next) => updateParams({ density: next, page: "" })}
-          onChangeView={(next) => updateParams({ view: next })}
-        />
+        <VStack w="full" align="stretch" gap="3">
+          <ListingsControls
+            status={status}
+            daysOnMarket={daysOnMarket}
+            sort={sort ?? ""}
+            density={density ?? ""}
+            view={(view ?? defaultView ?? "grid") as "grid" | "list"}
+            pagy={pagy}
+            onChangeStatus={(next) => updateParams({ status: next, page: "" })}
+            onChangeDaysOnMarket={(next) =>
+              updateParams({ days_on_market: next, page: "" })
+            }
+            onChangeSort={(next) => updateParams({ sort: next, page: "" })}
+            onChangeDensity={(next) =>
+              updateParams({ density: next, page: "" })
+            }
+            onChangeView={(next) => updateParams({ view: next })}
+          />
+
+          <Box display="flex" justifyContent="flex-end">
+            <Box>
+              <Button
+                size="sm"
+                variant="outline"
+                color="white"
+                borderColor="whiteAlpha.400"
+                bg="whiteAlpha.200"
+                _hover={{ bg: "whiteAlpha.300" }}
+                onClick={() => {
+                  // Keep drawer state in sync with URL-derived state when opening.
+                  setAdvancedState({
+                    conditions: parsedConditions,
+                    location: {
+                      locationQuery,
+                      useRadius: Boolean(radiusMiles || centerLat || centerLng),
+                      radiusMiles,
+                      centerLat,
+                      centerLng,
+                    },
+                  });
+                  setAdvancedOpen(true);
+                }}
+              >
+                Advanced filters
+              </Button>
+            </Box>
+          </Box>
+        </VStack>
       </HeroSection>
 
       <Container maxW="6xl" py={{ base: "8", md: "12" }} px="6">
@@ -152,6 +233,62 @@ export function ListingsPage() {
           )}
         </VStack>
       </Container>
+
+      <AdvancedSearchDrawer
+        open={advancedOpen}
+        state={advancedState}
+        onChange={setAdvancedState}
+        onClose={() => setAdvancedOpen(false)}
+        onClear={() => {
+          setAdvancedState({
+            conditions: [],
+            location: {
+              locationQuery: "",
+              useRadius: false,
+              radiusMiles: "",
+              centerLat: "",
+              centerLng: "",
+            },
+          });
+
+          setSearchParams((prev: URLSearchParams) => {
+            let next = new URLSearchParams(prev);
+            next = removeAdvancedFiltersQueryParams(next);
+            next.delete("location_query");
+            next.delete("radius_miles");
+            next.delete("center_lat");
+            next.delete("center_lng");
+            next.delete("page");
+            return next;
+          });
+          setAdvancedOpen(false);
+        }}
+        onApply={() => {
+          setSearchParams((prev: URLSearchParams) => {
+            let next = new URLSearchParams(prev);
+            next = removeAdvancedFiltersQueryParams(next);
+            next.delete("location_query");
+            next.delete("radius_miles");
+            next.delete("center_lat");
+            next.delete("center_lng");
+
+            const condParams = buildAdvancedFiltersQueryParams(
+              advancedState.conditions.filter(
+                (c: ListingAdvancedFilterCondition) =>
+                  c.field !== "" && c.op !== "" && c.value.trim() !== "",
+              ),
+            );
+            for (const [k, v] of Object.entries(condParams)) next.set(k, v);
+
+            const locParams = buildLocationQueryParams(advancedState.location);
+            for (const [k, v] of Object.entries(locParams)) next.set(k, v);
+
+            next.delete("page");
+            return next;
+          });
+          setAdvancedOpen(false);
+        }}
+      />
     </>
   );
 }
