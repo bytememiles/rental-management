@@ -6,6 +6,7 @@ import { useDismissableLayer } from "../hooks/useDismissableLayer";
 export type DropdownOption = { label: string; value: string };
 
 export type DropdownTone = "onDark" | "onLight";
+export type DropdownSize = "xs" | "sm";
 
 export function Dropdown({
   value,
@@ -14,6 +15,7 @@ export function Dropdown({
   minWidth = "240px",
   tone = "onDark",
   placeholder,
+  size = "xs",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -21,6 +23,7 @@ export function Dropdown({
   minWidth?: string;
   tone?: DropdownTone;
   placeholder?: string;
+  size?: DropdownSize;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -38,7 +41,7 @@ export function Dropdown({
   return (
     <Box ref={rootRef} minW={minWidth} position="relative">
       <Button
-        size="xs"
+        size={size}
         width="full"
         justifyContent="space-between"
         variant="subtle"
@@ -46,15 +49,19 @@ export function Dropdown({
         color={isOnLight ? "fg" : "accent.contrast"}
         borderWidth={isOnLight ? "1px" : "0px"}
         borderColor={isOnLight ? "border" : "transparent"}
-        _hover={{ bg: isOnLight ? "bg.muted" : "whiteAlpha.300" }}
-        _active={{ bg: isOnLight ? "bg.muted" : "whiteAlpha.300" }}
+        _hover={{ bg: isOnLight ? "accent.subtle" : "whiteAlpha.300" }}
+        _active={{ bg: isOnLight ? "accent.emphasized" : "whiteAlpha.300" }}
         fontWeight="medium"
         borderRadius="lg"
         onClick={() => setOpen((v: boolean) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Text fontSize="xs" truncate opacity={showPlaceholder ? 0.7 : 1}>
+        <Text
+          fontSize={size === "sm" ? "sm" : "xs"}
+          truncate
+          opacity={showPlaceholder ? 0.7 : 1}
+        >
           {showPlaceholder ? placeholder : selected?.label}
         </Text>
         <ChevronRight
@@ -95,7 +102,7 @@ export function Dropdown({
                 bg={
                   isSelected
                     ? isOnLight
-                      ? "accent.subtle"
+                      ? "accent.emphasized"
                       : "lake.700"
                     : "transparent"
                 }
@@ -103,10 +110,10 @@ export function Dropdown({
                 _hover={{
                   bg: isSelected
                     ? isOnLight
-                      ? "accent.subtle"
+                      ? "accent.emphasized"
                       : "lake.700"
                     : isOnLight
-                      ? "bg.subtle"
+                      ? "accent.subtle"
                       : "lake.800",
                 }}
                 onClick={() => {

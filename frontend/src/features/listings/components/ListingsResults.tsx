@@ -1,5 +1,5 @@
 import { Grid, VStack } from "@chakra-ui/react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { Listing } from "../../../api/listings";
 import { ListingCard } from "./ListingCard";
 import { ListingRow } from "./ListingRow";
@@ -13,13 +13,22 @@ export function ListingsResults({
   view: "grid" | "list";
   density: "comfortable" | "compact";
 }) {
+  const location = useLocation();
+  const from = location.pathname + location.search;
+  const toListing = (id: number) => {
+    const sp = new URLSearchParams();
+    sp.set("from", from);
+    return `/listings/${id}?${sp.toString()}`;
+  };
+
   if (view === "list") {
     return (
       <VStack gap="4" align="stretch">
         {listings.map((listing) => (
           <Link
             key={listing.id}
-            to={`/listings/${listing.id}`}
+            to={toListing(listing.id)}
+            state={{ from }}
             style={{ textDecoration: "none", display: "flex" }}
           >
             <ListingRow listing={listing} density={density} />
@@ -41,7 +50,8 @@ export function ListingsResults({
       {listings.map((listing) => (
         <Link
           key={listing.id}
-          to={`/listings/${listing.id}`}
+          to={toListing(listing.id)}
+          state={{ from }}
           style={{ textDecoration: "none", display: "flex" }}
         >
           <ListingCard listing={listing} density={density} />

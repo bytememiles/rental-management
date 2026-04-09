@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Container,
   IconButton,
   Spinner,
@@ -186,6 +185,7 @@ export function ListingsPage() {
             density={density ?? ""}
             view={(view ?? defaultView ?? "grid") as "grid" | "list"}
             pagy={pagy}
+            onOpenAdvancedFilters={openAdvanced}
             onChangeStatus={(next) => updateParams({ status: next, page: "" })}
             onChangeDaysOnMarket={(next) =>
               updateParams({ days_on_market: next, page: "" })
@@ -196,22 +196,6 @@ export function ListingsPage() {
             }
             onChangeView={(next) => updateParams({ view: next })}
           />
-
-          <Box display="flex" justifyContent="flex-end">
-            <Box>
-              <Button
-                size="sm"
-                variant="outline"
-                color="white"
-                borderColor="whiteAlpha.400"
-                bg="whiteAlpha.200"
-                _hover={{ bg: "whiteAlpha.300" }}
-                onClick={openAdvanced}
-              >
-                Advanced filters
-              </Button>
-            </Box>
-          </Box>
         </VStack>
       </HeroSection>
 

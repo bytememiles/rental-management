@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  Button,
   Container,
   Heading,
   HStack,
@@ -9,9 +10,16 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { Bath, BedDouble, Ruler } from "lucide-react";
+import {
+  Bath,
+  BedDouble,
+  FileText,
+  Footprints,
+  Inbox,
+  Ruler,
+} from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   fetchListing,
   fetchListingApplications,
@@ -35,6 +43,10 @@ import { formatDate } from "../features/listingDetail/utils";
 import { useRole } from "../hooks/useRole";
 import { formatRent } from "../utils/format";
 
+/** Temporary hero photo until listing images are available from the API. */
+const LISTING_DETAIL_HERO_PLACEHOLDER =
+  "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=2000&q=80";
+
 const LeadActivitySection = lazy(() =>
   import("../features/listingDetail/components/LeadActivitySection").then(
     (m) => ({
@@ -48,6 +60,11 @@ export function ListingDetailPage() {
   const listingId = Number(id);
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const { isAdmin } = useRole();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const fromQuery = searchParams.get("from");
+  const fromState = (location.state as { from?: string } | undefined)?.from;
 
   const [inquiries, setInquiries] = useState<ListingInquiry[]>([]);
   const [inquiriesPagy, setInquiriesPagy] = useState<PagyMeta>({
@@ -113,7 +130,34 @@ export function ListingDetailPage() {
 
   return (
     <>
-      <HeroSection title={listing.address} />
+      <HeroSection
+        title={listing.address}
+        backgroundImage={LISTING_DETAIL_HERO_PLACEHOLDER}
+      >
+        <HStack>
+          <Box>
+            <Button
+              size="sm"
+              variant="outline"
+              color="white"
+              borderColor="whiteAlpha.400"
+              bg="whiteAlpha.200"
+              _hover={{ bg: "whiteAlpha.300" }}
+              onClick={() => {
+                const target = fromQuery || fromState;
+                if (target) {
+                  navigate(target);
+                  return;
+                }
+                // Fallback: browser history (if direct load, user can still use nav).
+                navigate(-1);
+              }}
+            >
+              Back to results
+            </Button>
+          </Box>
+        </HStack>
+      </HeroSection>
 
       <Container maxW="6xl" py={{ base: "8", md: "12" }} px="6">
         <VStack gap="10" align="stretch">
@@ -241,6 +285,12 @@ export function ListingDetailPage() {
               pages={inquiriesPagy.pages}
               onPageChange={setInquiriesPage}
               emptyMessage="No inquiries yet."
+              emptyState={{
+                icon: Inbox,
+                title: "No inquiries yet",
+                description:
+                  "When prospects message you from listing sites, those inquiries will show up in this table with source, message, and timing.",
+              }}
             />
           </VStack>
 
@@ -257,6 +307,12 @@ export function ListingDetailPage() {
               pages={toursPagy.pages}
               onPageChange={setToursPage}
               emptyMessage="No tours yet."
+              emptyState={{
+                icon: Footprints,
+                title: "No tours yet",
+                description:
+                  "Completed or scheduled showings for this listing appear here with date, timezone, and guest ratings.",
+              }}
             />
           </VStack>
 
@@ -273,6 +329,12 @@ export function ListingDetailPage() {
               pages={applicationsPagy.pages}
               onPageChange={setApplicationsPage}
               emptyMessage="No applications yet."
+              emptyState={{
+                icon: FileText,
+                title: "No applications yet",
+                description:
+                  "Submitted rental applications tied to this listing will list here with scores, timestamps, and applicant details.",
+              }}
             />
           </VStack>
         </VStack>

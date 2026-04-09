@@ -1,7 +1,8 @@
-import { Box, Button, Grid, HStack, Text } from "@chakra-ui/react";
-import { LayoutGrid, List as ListIcon } from "lucide-react";
+import { Box, Button, Grid, HStack, IconButton, Text } from "@chakra-ui/react";
+import { LayoutGrid, List as ListIcon, SlidersHorizontal } from "lucide-react";
 import type { PagyMeta } from "../../../api/listings";
 import { Dropdown } from "../../../components/Dropdown";
+import { Tooltip } from "../../../components/Tooltip";
 import {
   DAYS_ON_MARKET_OPTIONS,
   DENSITY_OPTIONS,
@@ -16,6 +17,7 @@ export function ListingsControls({
   density,
   view,
   pagy,
+  onOpenAdvancedFilters,
   onChangeStatus,
   onChangeDaysOnMarket,
   onChangeSort,
@@ -28,6 +30,7 @@ export function ListingsControls({
   density: string;
   view: "grid" | "list";
   pagy: PagyMeta;
+  onOpenAdvancedFilters: () => void;
   onChangeStatus: (next: string) => void;
   onChangeDaysOnMarket: (next: string) => void;
   onChangeSort: (next: string) => void;
@@ -61,28 +64,47 @@ export function ListingsControls({
         options={DENSITY_OPTIONS}
       />
 
-      <Box minW="180px">
-        <HStack justify="flex-end" gap="1">
-          <Button
-            size="xs"
-            variant={view === "grid" ? "solid" : "subtle"}
-            bg={view === "grid" ? "accent.solid" : "whiteAlpha.200"}
-            color={view === "grid" ? "accent.contrast" : "white"}
-            onClick={() => onChangeView("grid")}
-            aria-label="Grid view"
-          >
-            <LayoutGrid size={14} />
-          </Button>
-          <Button
-            size="xs"
-            variant={view === "list" ? "solid" : "subtle"}
-            bg={view === "list" ? "accent.solid" : "whiteAlpha.200"}
-            color={view === "list" ? "accent.contrast" : "white"}
-            onClick={() => onChangeView("list")}
-            aria-label="List view"
-          >
-            <ListIcon size={14} />
-          </Button>
+      <Box minW="240px">
+        <HStack justify="flex-end" gap="2">
+          <Tooltip content="Advanced filters" openDelay={300}>
+            <IconButton
+              aria-label="Advanced filters"
+              size="xs"
+              variant="subtle"
+              bg="whiteAlpha.200"
+              color="white"
+              _hover={{ bg: "whiteAlpha.300" }}
+              onClick={onOpenAdvancedFilters}
+            >
+              <SlidersHorizontal size={14} />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip content="Grid view" openDelay={300}>
+            <Button
+              size="xs"
+              variant={view === "grid" ? "solid" : "subtle"}
+              bg={view === "grid" ? "accent.solid" : "whiteAlpha.200"}
+              color={view === "grid" ? "accent.contrast" : "white"}
+              onClick={() => onChangeView("grid")}
+              aria-label="Grid view"
+            >
+              <LayoutGrid size={14} />
+            </Button>
+          </Tooltip>
+
+          <Tooltip content="List view" openDelay={300}>
+            <Button
+              size="xs"
+              variant={view === "list" ? "solid" : "subtle"}
+              bg={view === "list" ? "accent.solid" : "whiteAlpha.200"}
+              color={view === "list" ? "accent.contrast" : "white"}
+              onClick={() => onChangeView("list")}
+              aria-label="List view"
+            >
+              <ListIcon size={14} />
+            </Button>
+          </Tooltip>
         </HStack>
       </Box>
 

@@ -193,6 +193,7 @@ export function AdvancedSearchDrawer({
                     minWidth="0px"
                     tone="onLight"
                     placeholder="Term"
+                    size="sm"
                   />
                 </Box>
                 <Box minW="0">
@@ -210,6 +211,7 @@ export function AdvancedSearchDrawer({
                     minWidth="0px"
                     tone="onLight"
                     placeholder="Condition"
+                    size="sm"
                   />
                 </Box>
                 <Input
@@ -222,10 +224,18 @@ export function AdvancedSearchDrawer({
                     onChange({ ...state, conditions: nextConditions });
                   }}
                 />
-                <Button
+                <IconButton
+                  aria-label="Remove condition"
+                  title="Remove condition"
                   size="sm"
                   variant="ghost"
-                  aria-label="Remove condition"
+                  w="40px"
+                  h="40px"
+                  minW="40px"
+                  bg="transparent"
+                  borderWidth="0px"
+                  _hover={{ bg: "accent.subtle", color: "accent.fg" }}
+                  _active={{ bg: "accent.emphasized", color: "accent.fg" }}
                   onClick={() => {
                     const nextConditions = displayedConditions.filter(
                       (_, i) => i !== idx,
@@ -234,7 +244,7 @@ export function AdvancedSearchDrawer({
                   }}
                 >
                   <X size={16} />
-                </Button>
+                </IconButton>
               </Grid>
             ))}
           </VStack>
