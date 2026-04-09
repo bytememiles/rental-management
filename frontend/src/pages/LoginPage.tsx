@@ -12,9 +12,9 @@ import {
 } from "@chakra-ui/react";
 import { type FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { TestAccounts } from "../components/TestAccounts";
-import { toastStore } from "../components/toaster";
-import { useAuth } from "../contexts/AuthContext";
+import { TestAccounts } from "@/components/TestAccounts";
+import { toastStore } from "@/components/toaster";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function LoginPage() {
   const { login } = useAuth();

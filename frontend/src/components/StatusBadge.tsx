@@ -1,6 +1,6 @@
 import { Badge } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
-import { client } from "../api/client";
+import { client } from "@/api/client";
 
 export function StatusBadge() {
   const [status, setStatus] = useState<boolean | null>(null);

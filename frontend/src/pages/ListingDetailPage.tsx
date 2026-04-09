@@ -30,25 +30,25 @@ import {
   type ListingInquiry,
   type ListingTour,
   type PagyMeta,
-} from "../api/listings";
-import { DataTable } from "../components/DataTable";
-import { HeroSection } from "../components/HeroSection";
-import { MetaStat } from "../components/MetaStat";
+} from "@/api/listings";
+import { DataTable } from "@/components/DataTable";
+import { HeroSection } from "@/components/HeroSection";
+import { MetaStat } from "@/components/MetaStat";
 import {
   APPLICATION_COLUMNS,
   INQUIRY_COLUMNS,
   TOUR_COLUMNS,
-} from "../features/listingDetail/constants";
-import { formatDate } from "../features/listingDetail/utils";
-import { useRole } from "../hooks/useRole";
-import { formatRent } from "../utils/format";
+} from "@/constants/listingDetail";
+import { useRole } from "@/hooks/useRole";
+import { formatRent } from "@/utils/format";
+import { formatDate } from "@/utils/listingDetail";
 
 /** Temporary hero photo until listing images are available from the API. */
 const LISTING_DETAIL_HERO_PLACEHOLDER =
   "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=2000&q=80";
 
 const LeadActivitySection = lazy(() =>
-  import("../features/listingDetail/components/LeadActivitySection").then(
+  import("@/features/listingDetail/components/LeadActivitySection").then(
     (m) => ({
       default: m.LeadActivitySection,
     }),

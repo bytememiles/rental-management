@@ -1,9 +1,10 @@
 import { Box, Button, Text } from "@chakra-ui/react";
 import { ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
-import { useDismissableLayer } from "../hooks/useDismissableLayer";
+import { useDismissableLayer } from "@/hooks/useDismissableLayer";
+import type { DropdownOption } from "@/types/dropdown";
 
-export type DropdownOption = { label: string; value: string };
+export type { DropdownOption };
 
 export type DropdownTone = "onDark" | "onLight";
 export type DropdownSize = "xs" | "sm";

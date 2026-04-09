@@ -3,8 +3,8 @@ import type {
   ListingApplication,
   ListingInquiry,
   ListingTour,
-} from "../../api/listings";
-import type { Column } from "../../components/DataTable";
+} from "@/api/listings";
+import type { Column } from "@/components/DataTable";
 
 export const INQUIRY_COLUMNS: Column<ListingInquiry>[] = [
   { header: "Email", accessor: (r) => r.email },

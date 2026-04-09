@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function useRole() {
   const { user, isLoading } = useAuth();

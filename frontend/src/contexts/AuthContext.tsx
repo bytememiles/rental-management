@@ -10,7 +10,7 @@ import {
   logout as apiLogout,
   getCurrentUser,
   type User,
-} from "../api/session";
+} from "@/api/session";
 
 interface AuthContextType {
   user: User | null;

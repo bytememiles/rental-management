@@ -1,4 +1,8 @@
-import type { AxiosAdapter, AxiosRequestConfig, AxiosResponse } from "axios";
+import type {
+  AxiosAdapter,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from "axios";
 import { beforeEach, expect, test, vi } from "vitest";
 
 type CapturedRequest = {
@@ -9,7 +13,7 @@ type CapturedRequest = {
 
 let captured: CapturedRequest[];
 
-const okResponse = (config: AxiosRequestConfig): AxiosResponse => ({
+const okResponse = (config: InternalAxiosRequestConfig): AxiosResponse => ({
   data: { data: [], pagy: { count: 0, page: 1, pages: 1 } },
   status: 200,
   statusText: "OK",
@@ -24,7 +28,7 @@ beforeEach(() => {
 });
 
 async function captureRequests() {
-  const { client } = await import("../../src/api/client");
+  const { client } = await import("@/api/client");
 
   const adapter: AxiosAdapter = async (config) => {
     const url = client.getUri(config);
@@ -37,7 +41,7 @@ async function captureRequests() {
 
 test("fetchListingLeads forwards include_hidden param", async () => {
   await captureRequests();
-  const { fetchListingLeads } = await import("../../src/api/listings");
+  const { fetchListingLeads } = await import("@/api/listings");
 
   await fetchListingLeads(123, 2, true);
 
@@ -49,7 +53,7 @@ test("fetchListingLeads forwards include_hidden param", async () => {
 
 test("fetchLeadTimeline URL-encodes email and forwards include_hidden", async () => {
   await captureRequests();
-  const { fetchLeadTimeline } = await import("../../src/api/listings");
+  const { fetchLeadTimeline } = await import("@/api/listings");
 
   await fetchLeadTimeline(7, "lead@example.com", 1, true);
 
@@ -60,7 +64,7 @@ test("fetchLeadTimeline URL-encodes email and forwards include_hidden", async ()
 
 test("setListingInquiryHidden PATCHes hidden boolean", async () => {
   await captureRequests();
-  const { setListingInquiryHidden } = await import("../../src/api/listings");
+  const { setListingInquiryHidden } = await import("@/api/listings");
 
   await setListingInquiryHidden(9, 42, true);
 

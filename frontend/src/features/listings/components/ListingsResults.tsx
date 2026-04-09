@@ -1,6 +1,6 @@
 import { Grid, VStack } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
-import type { Listing } from "../../../api/listings";
+import type { Listing } from "@/api/listings";
 import { ListingCard } from "./ListingCard";
 import { ListingRow } from "./ListingRow";
 

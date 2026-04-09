@@ -1,10 +1,5 @@
-import type { Listing } from "../../api/listings";
-
-export type ListingSort =
-  | "days_on_market_desc"
-  | "days_on_market_asc"
-  | "rent_desc"
-  | "rent_asc";
+import type { Listing } from "@/api/listings";
+import type { ListingSort } from "@/types/listings";
 
 export function formatShortDate(iso: string): string {
   const date = new Date(iso);

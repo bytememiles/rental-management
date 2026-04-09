@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
-import { PropertyPlaceholder } from "../../src/components/PropertyPlaceholder";
+import { PropertyPlaceholder } from "@/components/PropertyPlaceholder";
 
 test("renders an accessible house SVG with expected elements", async () => {
   const container = document.createElement("div");

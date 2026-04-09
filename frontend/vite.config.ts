@@ -1,6 +1,10 @@
 import { defineConfig } from "vite";
+import { SRC_ALIAS } from "./vite-aliases";
 
 export default defineConfig({
+  resolve: {
+    alias: SRC_ALIAS,
+  },
   define: {
     __API_BASE_URL__: JSON.stringify("/api/v1"),
   },

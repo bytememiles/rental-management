@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatRent } from "../../src/utils/format";
+import { formatRent } from "@/utils/format";
 
 test("formats whole dollar amounts without decimals", () => {
   expect(formatRent(1500)).toBe("$1,500");

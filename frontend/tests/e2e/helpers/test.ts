@@ -9,7 +9,7 @@ export const test = base.extend<{ mockHealth: undefined }>({
       await page.route("**/api/v1/up", (route) =>
         route.fulfill({ status: 200, json: healthOk }),
       );
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],
@@ -25,7 +25,7 @@ export const authenticatedTest = base.extend<{
       await page.route("**/api/v1/up", (route) =>
         route.fulfill({ status: 200, json: healthOk }),
       );
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],
@@ -40,7 +40,7 @@ export const authenticatedTest = base.extend<{
           },
         }),
       );
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],
@@ -49,7 +49,7 @@ export const authenticatedTest = base.extend<{
       await page.route("**/api/v1/session", (route) =>
         route.fulfill({ status: 200, json: adminUser }),
       );
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],

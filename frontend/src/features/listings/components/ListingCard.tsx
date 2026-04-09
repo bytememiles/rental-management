@@ -1,9 +1,9 @@
 import { Badge, Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { Bath, BedDouble, Ruler } from "lucide-react";
-import type { Listing } from "../../../api/listings";
-import { PropertyPlaceholder } from "../../../components/PropertyPlaceholder";
-import { formatRent } from "../../../utils/format";
-import { formatShortDate } from "../utils";
+import type { Listing } from "@/api/listings";
+import { PropertyPlaceholder } from "@/components/PropertyPlaceholder";
+import { formatRent } from "@/utils/format";
+import { formatShortDate } from "@/utils/listings";
 
 export function ListingCard({
   listing,

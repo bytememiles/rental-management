@@ -1,3 +1,9 @@
+export type ListingSort =
+  | "days_on_market_desc"
+  | "days_on_market_asc"
+  | "rent_desc"
+  | "rent_asc";
+
 export type AdvancedFilterField = "beds" | "baths" | "sqft" | "rent_amount";
 
 export type AdvancedFilterOp = "eq" | "gte" | "lte";

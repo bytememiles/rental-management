@@ -21,26 +21,27 @@ import {
   type Listing,
   type ListingFilters,
   type PagyMeta,
-} from "../api/listings";
-import { HeroSection } from "../components/HeroSection";
-import { PaginationControls } from "../components/PaginationControls";
-import { AdvancedSearchDrawer } from "../features/listings/advancedSearch/AdvancedSearchDrawer";
+} from "@/api/listings";
+import { HeroSection } from "@/components/HeroSection";
+import { PaginationControls } from "@/components/PaginationControls";
+import { AdvancedSearchDrawer } from "@/features/listings/advancedSearch/AdvancedSearchDrawer";
+import { ListingsControls } from "@/features/listings/components/ListingsControls";
+import { useRole } from "@/hooks/useRole";
 import type {
   ListingAdvancedFilterCondition,
+  ListingSort,
   ListingsAdvancedSearchState,
-} from "../features/listings/advancedSearch/types";
-import { ListingsControls } from "../features/listings/components/ListingsControls";
-import { type ListingSort, sortListings } from "../features/listings/utils";
-import { useRole } from "../hooks/useRole";
+} from "@/types/listings";
+import { sortListings } from "@/utils/listings";
 import {
   buildAdvancedFiltersQueryParams,
   buildLocationQueryParams,
   parseAdvancedFiltersFromSearchParams,
   removeAdvancedFiltersQueryParams,
-} from "../utils/queryParams";
+} from "@/utils/queryParams";
 
 const ListingsResults = lazy(() =>
-  import("../features/listings/components/ListingsResults").then((m) => ({
+  import("@/features/listings/components/ListingsResults").then((m) => ({
     default: m.ListingsResults,
   })),
 );

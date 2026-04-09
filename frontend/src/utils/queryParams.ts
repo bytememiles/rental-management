@@ -1,7 +1,7 @@
 import type {
   ListingAdvancedFilterCondition,
   ListingsAdvancedSearchState,
-} from "../features/listings/advancedSearch/types";
+} from "@/types/listings";
 
 export function buildAdvancedFiltersQueryParams(
   conditions: ListingAdvancedFilterCondition[],

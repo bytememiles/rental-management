@@ -15,22 +15,20 @@ import {
 } from "@chakra-ui/react";
 import { CalendarDays, Users } from "lucide-react";
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
-import type {
-  LeadTimelineItem,
-  ListingLead,
-  PagyMeta,
-} from "../../../api/listings";
 import {
   fetchLeadTimeline,
   fetchListingLeads,
+  type LeadTimelineItem,
+  type ListingLead,
+  type PagyMeta,
   setListingApplicationHidden,
   setListingInquiryHidden,
   setListingTourHidden,
-} from "../../../api/listings";
+} from "@/api/listings";
 import {
   EmptyStatePanel,
   LEAD_ACTIVITY_EMPTY_MIN_H,
-} from "../../../components/EmptyStatePanel";
+} from "@/components/EmptyStatePanel";
 
 export function LeadActivitySection({
   listingId,

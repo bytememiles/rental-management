@@ -1,14 +1,14 @@
 import { Box, Button, Grid, HStack, IconButton, Text } from "@chakra-ui/react";
 import { LayoutGrid, List as ListIcon, SlidersHorizontal } from "lucide-react";
-import type { PagyMeta } from "../../../api/listings";
-import { Dropdown } from "../../../components/Dropdown";
-import { Tooltip } from "../../../components/Tooltip";
+import type { PagyMeta } from "@/api/listings";
+import { Dropdown } from "@/components/Dropdown";
+import { Tooltip } from "@/components/Tooltip";
 import {
   DAYS_ON_MARKET_OPTIONS,
   DENSITY_OPTIONS,
   SORT_OPTIONS,
   STATUS_OPTIONS,
-} from "../constants";
+} from "@/constants/listings";
 
 export function ListingsControls({
   status,

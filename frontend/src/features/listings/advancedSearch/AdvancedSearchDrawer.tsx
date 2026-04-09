@@ -11,30 +11,18 @@ import {
 import { Plus, X } from "lucide-react";
 import type { ChangeEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Dropdown } from "../../../components/Dropdown";
-import { useDismissableLayer } from "../../../hooks/useDismissableLayer";
-import { getBrowserLocation, isFiniteNumberString } from "../../../utils/geo";
+import { Dropdown } from "@/components/Dropdown";
+import {
+  ADVANCED_SEARCH_FIELD_OPTIONS,
+  ADVANCED_SEARCH_OP_OPTIONS,
+  createEmptyAdvancedFilterCondition,
+} from "@/constants/listingsAdvancedSearch";
+import { useDismissableLayer } from "@/hooks/useDismissableLayer";
 import type {
   ListingAdvancedFilterCondition,
   ListingsAdvancedSearchState,
-} from "./types";
-
-const FIELD_OPTIONS = [
-  { label: "Beds", value: "beds" },
-  { label: "Baths", value: "baths" },
-  { label: "Sqft", value: "sqft" },
-  { label: "Rent", value: "rent_amount" },
-] satisfies { label: string; value: ListingAdvancedFilterCondition["field"] }[];
-
-const OP_OPTIONS = [
-  { label: "=", value: "eq" },
-  { label: "≥", value: "gte" },
-  { label: "≤", value: "lte" },
-] satisfies { label: string; value: ListingAdvancedFilterCondition["op"] }[];
-
-function newCondition(): ListingAdvancedFilterCondition {
-  return { field: "", op: "", value: "" };
-}
+} from "@/types/listings";
+import { getBrowserLocation, isFiniteNumberString } from "@/utils/geo";
 
 export function AdvancedSearchDrawer({
   open,
@@ -73,7 +61,9 @@ export function AdvancedSearchDrawer({
   }, [state.location]);
 
   const displayedConditions = useMemo(() => {
-    return state.conditions.length > 0 ? state.conditions : [newCondition()];
+    return state.conditions.length > 0
+      ? state.conditions
+      : [createEmptyAdvancedFilterCondition()];
   }, [state.conditions]);
 
   useEffect(() => {
@@ -156,7 +146,10 @@ export function AdvancedSearchDrawer({
                 onClick={() =>
                   onChange({
                     ...state,
-                    conditions: [...state.conditions, newCondition()],
+                    conditions: [
+                      ...state.conditions,
+                      createEmptyAdvancedFilterCondition(),
+                    ],
                   })
                 }
               >
@@ -189,7 +182,7 @@ export function AdvancedSearchDrawer({
                       };
                       onChange({ ...state, conditions: nextConditions });
                     }}
-                    options={FIELD_OPTIONS}
+                    options={ADVANCED_SEARCH_FIELD_OPTIONS}
                     minWidth="0px"
                     tone="onLight"
                     placeholder="Term"
@@ -207,7 +200,7 @@ export function AdvancedSearchDrawer({
                       };
                       onChange({ ...state, conditions: nextConditions });
                     }}
-                    options={OP_OPTIONS}
+                    options={ADVANCED_SEARCH_OP_OPTIONS}
                     minWidth="0px"
                     tone="onLight"
                     placeholder="Condition"

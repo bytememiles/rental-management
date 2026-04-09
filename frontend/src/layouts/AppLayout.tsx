@@ -8,13 +8,13 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { Footer } from "../components/Footer";
+import { Footer } from "@/components/Footer";
 import {
   MobileNavDivider,
   MobileNavDrawer,
   MobileNavLink,
-} from "../components/MobileNavDrawer";
-import { useAuth } from "../contexts/AuthContext";
+} from "@/components/MobileNavDrawer";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function AppLayout() {
   const { user, isLoading, logout } = useAuth();

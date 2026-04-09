@@ -18,7 +18,7 @@ async function importClientWithLatency(
   const search = latency != null ? `?latency=${latency}` : "";
   vi.stubGlobal("window", { location: { search } });
 
-  const { client } = await import("../../src/api/client");
+  const { client } = await import("@/api/client");
 
   // Replace the transport layer to capture request URLs without making HTTP calls
   client.defaults.adapter = (config) => {

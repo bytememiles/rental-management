@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { HeroSection } from "../components/HeroSection";
+import { HeroSection } from "@/components/HeroSection";
 
 function CollapsibleSection({
   icon,

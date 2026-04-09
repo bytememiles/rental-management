@@ -1,4 +1,4 @@
-import type { User } from "../../../src/api/session";
+import type { User } from "@/api/session";
 
 export const adminUser: User = {
   id: 1,

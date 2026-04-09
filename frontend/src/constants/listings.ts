@@ -1,4 +1,4 @@
-export type DropdownOption = { label: string; value: string };
+import type { DropdownOption } from "@/types/dropdown";
 
 export const STATUS_OPTIONS = [
   { label: "Status: All", value: "" },

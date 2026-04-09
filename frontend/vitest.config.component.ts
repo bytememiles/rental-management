@@ -1,7 +1,11 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineProject } from "vitest/config";
+import { SRC_ALIAS } from "./vite-aliases";
 
 export default defineProject({
+  resolve: {
+    alias: SRC_ALIAS,
+  },
   test: {
     name: "component",
     include: ["tests/component/**/*.test.tsx"],
