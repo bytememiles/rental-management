@@ -160,7 +160,7 @@ export function ListingDetailPage() {
                 navigate(-1);
               }}
             >
-              Back to results
+              Back to Listings
             </Button>
           </Box>
         </HStack>
