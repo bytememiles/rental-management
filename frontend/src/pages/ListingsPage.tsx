@@ -2,10 +2,12 @@ import {
   Box,
   Button,
   Container,
+  IconButton,
   Spinner,
   useBreakpointValue,
   VStack,
 } from "@chakra-ui/react";
+import { SlidersHorizontal } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -50,6 +52,7 @@ export function ListingsPage() {
   const [pagy, setPagy] = useState<PagyMeta>({ count: 0, page: 1, pages: 1 });
   const { isAdmin } = useRole();
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [showFloatingAdvanced, setShowFloatingAdvanced] = useState(false);
 
   const defaultView = useBreakpointValue<"grid" | "list">({
     base: "list",
@@ -74,9 +77,10 @@ export function ListingsPage() {
   const radiusMiles = searchParams.get("radius_miles") ?? "";
   const centerLat = searchParams.get("center_lat") ?? "";
   const centerLng = searchParams.get("center_lng") ?? "";
+  const searchKey = searchParams.toString();
   const parsedConditions = useMemo(
-    () => parseAdvancedFiltersFromSearchParams(searchParams),
-    [searchParams],
+    () => parseAdvancedFiltersFromSearchParams(new URLSearchParams(searchKey)),
+    [searchKey],
   );
 
   const [advancedState, setAdvancedState] =
@@ -109,6 +113,21 @@ export function ListingsPage() {
     [setSearchParams],
   );
 
+  const openAdvanced = useCallback(() => {
+    // Keep drawer state in sync with URL-derived state when opening.
+    setAdvancedState({
+      conditions: parsedConditions,
+      location: {
+        locationQuery,
+        useRadius: Boolean(radiusMiles || centerLat || centerLng),
+        radiusMiles,
+        centerLat,
+        centerLng,
+      },
+    });
+    setAdvancedOpen(true);
+  }, [centerLat, centerLng, locationQuery, parsedConditions, radiusMiles]);
+
   useEffect(() => {
     const filters: ListingFilters = {};
     if (status) filters.status = status;
@@ -134,6 +153,16 @@ export function ListingsPage() {
     centerLng,
     parsedConditions,
   ]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      // Show after user scrolls past the hero controls area.
+      setShowFloatingAdvanced(window.scrollY > 260);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!defaultView) return;
@@ -177,20 +206,7 @@ export function ListingsPage() {
                 borderColor="whiteAlpha.400"
                 bg="whiteAlpha.200"
                 _hover={{ bg: "whiteAlpha.300" }}
-                onClick={() => {
-                  // Keep drawer state in sync with URL-derived state when opening.
-                  setAdvancedState({
-                    conditions: parsedConditions,
-                    location: {
-                      locationQuery,
-                      useRadius: Boolean(radiusMiles || centerLat || centerLng),
-                      radiusMiles,
-                      centerLat,
-                      centerLng,
-                    },
-                  });
-                  setAdvancedOpen(true);
-                }}
+                onClick={openAdvanced}
               >
                 Advanced filters
               </Button>
@@ -289,6 +305,28 @@ export function ListingsPage() {
           setAdvancedOpen(false);
         }}
       />
+
+      {/* Floating CTA (shows when scrolling down) */}
+      {showFloatingAdvanced && !advancedOpen && (
+        <Box
+          position="fixed"
+          right={{ base: "16px", md: "24px" }}
+          bottom={{ base: "16px", md: "24px" }}
+          zIndex="30"
+        >
+          <IconButton
+            aria-label="Advanced filters"
+            title="Advanced filters"
+            size="lg"
+            colorPalette="green"
+            variant="solid"
+            boxShadow="lg"
+            onClick={openAdvanced}
+          >
+            <SlidersHorizontal size={18} />
+          </IconButton>
+        </Box>
+      )}
     </>
   );
 }

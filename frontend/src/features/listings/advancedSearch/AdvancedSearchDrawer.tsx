@@ -3,13 +3,14 @@ import {
   Button,
   Grid,
   HStack,
+  IconButton,
   Input,
   Text,
   VStack,
 } from "@chakra-ui/react";
 import { Plus, X } from "lucide-react";
 import type { ChangeEvent } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dropdown } from "../../../components/Dropdown";
 import { useDismissableLayer } from "../../../hooks/useDismissableLayer";
 import { getBrowserLocation, isFiniteNumberString } from "../../../utils/geo";
@@ -53,9 +54,11 @@ export function AdvancedSearchDrawer({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(open);
 
   useDismissableLayer({
-    open,
+    open: visible,
     rootRef,
     onDismiss: onClose,
   });
@@ -73,7 +76,21 @@ export function AdvancedSearchDrawer({
     return state.conditions.length > 0 ? state.conditions : [newCondition()];
   }, [state.conditions]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      // Next tick so transitions apply reliably.
+      const id = window.setTimeout(() => setVisible(true), 0);
+      return () => window.clearTimeout(id);
+    }
+
+    // Play exit animation, then unmount.
+    setVisible(false);
+    const id = window.setTimeout(() => setMounted(false), 180);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
+  if (!mounted) return null;
 
   return (
     <>
@@ -83,6 +100,9 @@ export function AdvancedSearchDrawer({
         inset="0"
         bg="blackAlpha.500"
         zIndex="20"
+        opacity={visible ? 1 : 0}
+        transition="opacity 180ms ease"
+        pointerEvents={visible ? "auto" : "none"}
         onClick={onClose}
       />
 
@@ -101,6 +121,10 @@ export function AdvancedSearchDrawer({
         boxShadow="xl"
         display="flex"
         flexDirection="column"
+        transform={visible ? "translateX(0)" : "translateX(12px)"}
+        opacity={visible ? 1 : 0}
+        transition="transform 180ms ease, opacity 180ms ease"
+        pointerEvents={visible ? "auto" : "none"}
       >
         <HStack
           justify="space-between"
@@ -220,20 +244,46 @@ export function AdvancedSearchDrawer({
             <Text fontSize="sm" fontWeight="semibold">
               Location
             </Text>
-            <Input
-              size="sm"
-              placeholder="City, state (e.g. Austin, TX)"
-              value={state.location.locationQuery}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                onChange({
-                  ...state,
-                  location: {
-                    ...state.location,
-                    locationQuery: e.target.value,
-                  },
-                })
-              }
-            />
+            <Box position="relative">
+              <Input
+                size="sm"
+                placeholder="City, state (e.g. Austin, TX)"
+                value={state.location.locationQuery}
+                pr={state.location.locationQuery ? "10" : undefined}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  onChange({
+                    ...state,
+                    location: {
+                      ...state.location,
+                      locationQuery: e.target.value,
+                    },
+                  })
+                }
+              />
+              {state.location.locationQuery.trim() !== "" && (
+                <IconButton
+                  aria-label="Clear location"
+                  title="Clear location"
+                  size="xs"
+                  variant="ghost"
+                  position="absolute"
+                  top="50%"
+                  transform="translateY(-50%)"
+                  right="0.5"
+                  onClick={() =>
+                    onChange({
+                      ...state,
+                      location: {
+                        ...state.location,
+                        locationQuery: "",
+                      },
+                    })
+                  }
+                >
+                  <X size={14} />
+                </IconButton>
+              )}
+            </Box>
 
             <HStack justify="space-between" align="center">
               <Text fontSize="sm" color="fg.muted">
