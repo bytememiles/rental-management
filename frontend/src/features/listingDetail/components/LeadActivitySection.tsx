@@ -33,11 +33,14 @@ import {
 export function LeadActivitySection({
   listingId,
   isAdmin,
+  includeHidden,
+  onIncludeHiddenChange,
 }: {
   listingId: number;
   isAdmin: boolean;
+  includeHidden: boolean;
+  onIncludeHiddenChange: (next: boolean) => void;
 }) {
-  const [includeHidden, setIncludeHidden] = useState(false);
   const [leadSearch, setLeadSearch] = useState("");
 
   const [leads, setLeads] = useState<ListingLead[]>([]);
@@ -136,7 +139,7 @@ export function LeadActivitySection({
             <Checkbox.Root
               checked={includeHidden}
               onCheckedChange={(e: { checked: boolean | "indeterminate" }) => {
-                setIncludeHidden(!!e.checked);
+                onIncludeHiddenChange(!!e.checked);
                 setLeadsPage(1);
                 setTimelinePage(1);
               }}

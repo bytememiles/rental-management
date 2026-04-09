@@ -37,6 +37,7 @@ import { MetaStat } from "@/components/MetaStat";
 import {
   APPLICATION_COLUMNS,
   INQUIRY_COLUMNS,
+  listingTableRowPropsHidden,
   TOUR_COLUMNS,
 } from "@/constants/listingDetail";
 import { useRole } from "@/hooks/useRole";
@@ -90,30 +91,36 @@ export function ListingDetailPage() {
   });
   const [applicationsPage, setApplicationsPage] = useState(1);
 
+  const [includeHidden, setIncludeHidden] = useState(false);
+
   useEffect(() => {
     fetchListing(listingId).then(setListing);
   }, [listingId]);
 
   useEffect(() => {
-    fetchListingInquiries(listingId, inquiriesPage, false).then((res) => {
-      setInquiries(res.data);
-      setInquiriesPagy(res.pagy);
-    });
-  }, [listingId, inquiriesPage]);
+    fetchListingInquiries(listingId, inquiriesPage, includeHidden).then(
+      (res) => {
+        setInquiries(res.data);
+        setInquiriesPagy(res.pagy);
+      },
+    );
+  }, [listingId, inquiriesPage, includeHidden]);
 
   useEffect(() => {
-    fetchListingTours(listingId, toursPage, false).then((res) => {
+    fetchListingTours(listingId, toursPage, includeHidden).then((res) => {
       setTours(res.data);
       setToursPagy(res.pagy);
     });
-  }, [listingId, toursPage]);
+  }, [listingId, toursPage, includeHidden]);
 
   useEffect(() => {
-    fetchListingApplications(listingId, applicationsPage, false).then((res) => {
-      setApplications(res.data);
-      setApplicationsPagy(res.pagy);
-    });
-  }, [listingId, applicationsPage]);
+    fetchListingApplications(listingId, applicationsPage, includeHidden).then(
+      (res) => {
+        setApplications(res.data);
+        setApplicationsPagy(res.pagy);
+      },
+    );
+  }, [listingId, applicationsPage, includeHidden]);
 
   if (!listing) {
     return (
@@ -269,7 +276,17 @@ export function ListingDetailPage() {
               </Box>
             }
           >
-            <LeadActivitySection listingId={listingId} isAdmin={isAdmin} />
+            <LeadActivitySection
+              listingId={listingId}
+              isAdmin={isAdmin}
+              includeHidden={includeHidden}
+              onIncludeHiddenChange={(next) => {
+                setIncludeHidden(next);
+                setInquiriesPage(1);
+                setToursPage(1);
+                setApplicationsPage(1);
+              }}
+            />
           </Suspense>
 
           {/* Inquiries */}
@@ -280,6 +297,7 @@ export function ListingDetailPage() {
             <DataTable
               columns={INQUIRY_COLUMNS}
               data={inquiries}
+              getRowProps={listingTableRowPropsHidden}
               keyAccessor={(r) => r.id}
               page={inquiriesPagy.page}
               pages={inquiriesPagy.pages}
@@ -302,6 +320,7 @@ export function ListingDetailPage() {
             <DataTable
               columns={TOUR_COLUMNS}
               data={tours}
+              getRowProps={listingTableRowPropsHidden}
               keyAccessor={(r) => r.id}
               page={toursPagy.page}
               pages={toursPagy.pages}
@@ -324,6 +343,7 @@ export function ListingDetailPage() {
             <DataTable
               columns={APPLICATION_COLUMNS}
               data={applications}
+              getRowProps={listingTableRowPropsHidden}
               keyAccessor={(r) => r.id}
               page={applicationsPagy.page}
               pages={applicationsPagy.pages}

@@ -1,4 +1,4 @@
-import { Text } from "@chakra-ui/react";
+import { Badge, HStack, Text } from "@chakra-ui/react";
 import type {
   ListingApplication,
   ListingInquiry,
@@ -6,8 +6,26 @@ import type {
 } from "@/api/listings";
 import type { Column } from "@/components/DataTable";
 
+/** Only renders when the record is hidden — avoids an empty column on most rows. */
+function HiddenRowTag({ hiddenAt }: { hiddenAt: string | null }) {
+  if (!hiddenAt) return null;
+  return (
+    <Badge variant="solid" colorPalette="gray" size="sm" flexShrink={0}>
+      Hidden
+    </Badge>
+  );
+}
+
 export const INQUIRY_COLUMNS: Column<ListingInquiry>[] = [
-  { header: "Email", accessor: (r) => r.email },
+  {
+    header: "Email",
+    accessor: (r) => (
+      <HStack gap="2" align="center" flexWrap="wrap">
+        <Text as="span">{r.email}</Text>
+        <HiddenRowTag hiddenAt={r.hidden_at} />
+      </HStack>
+    ),
+  },
   {
     header: "Date",
     accessor: (r) =>
@@ -25,7 +43,15 @@ export const INQUIRY_COLUMNS: Column<ListingInquiry>[] = [
 ];
 
 export const TOUR_COLUMNS: Column<ListingTour>[] = [
-  { header: "Email", accessor: (r) => r.email },
+  {
+    header: "Email",
+    accessor: (r) => (
+      <HStack gap="2" align="center" flexWrap="wrap">
+        <Text as="span">{r.email}</Text>
+        <HiddenRowTag hiddenAt={r.hidden_at} />
+      </HStack>
+    ),
+  },
   {
     header: "Date",
     accessor: (r) => new Date(r.tour_at).toLocaleDateString(),
@@ -34,7 +60,15 @@ export const TOUR_COLUMNS: Column<ListingTour>[] = [
 ];
 
 export const APPLICATION_COLUMNS: Column<ListingApplication>[] = [
-  { header: "Application ID", accessor: (r) => r.application_identifier },
+  {
+    header: "Application ID",
+    accessor: (r) => (
+      <HStack gap="2" align="center" flexWrap="wrap">
+        <Text as="span">{r.application_identifier}</Text>
+        <HiddenRowTag hiddenAt={r.hidden_at} />
+      </HStack>
+    ),
+  },
   {
     header: "Applicant Emails",
     accessor: (r) => (
@@ -54,3 +88,9 @@ export const APPLICATION_COLUMNS: Column<ListingApplication>[] = [
   },
   { header: "Score", accessor: (r) => r.application_score ?? "—" },
 ];
+
+export function listingTableRowPropsHidden<
+  T extends { hidden_at: string | null },
+>(row: T) {
+  return row.hidden_at ? { bg: "bg.subtle", opacity: 0.92 } : undefined;
+}

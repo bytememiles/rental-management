@@ -1,4 +1,11 @@
-import { Box, Button, HStack, Table, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  HStack,
+  Table,
+  type TableRowProps,
+  Text,
+} from "@chakra-ui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ComponentType } from "react";
 import { DATA_TABLE_EMPTY_MIN_H, EmptyStatePanel } from "./EmptyStatePanel";
@@ -20,6 +27,8 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   /** Rich empty UI (keeps table headers like a real table shell). */
   emptyState?: DataTableEmptyState;
+  /** Optional row styling (e.g. muted background for hidden records). */
+  getRowProps?: (row: T) => TableRowProps | undefined;
   keyAccessor: (row: T) => string | number;
   onPageChange: (page: number) => void;
   page: number;
@@ -31,6 +40,7 @@ export function DataTable<T>({
   data,
   emptyMessage = "No data available.",
   emptyState,
+  getRowProps,
   keyAccessor,
   onPageChange,
   page,
@@ -95,13 +105,18 @@ export function DataTable<T>({
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {data.map((row) => (
-              <Table.Row key={keyAccessor(row)}>
-                {columns.map((col) => (
-                  <Table.Cell key={col.header}>{col.accessor(row)}</Table.Cell>
-                ))}
-              </Table.Row>
-            ))}
+            {data.map((row) => {
+              const rowProps = getRowProps?.(row);
+              return (
+                <Table.Row key={keyAccessor(row)} {...rowProps}>
+                  {columns.map((col) => (
+                    <Table.Cell key={col.header}>
+                      {col.accessor(row)}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              );
+            })}
           </Table.Body>
         </Table.Root>
       </Table.ScrollArea>
