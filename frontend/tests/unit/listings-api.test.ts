@@ -71,4 +71,3 @@ test("setListingInquiryHidden PATCHes hidden boolean", async () => {
   // axios serializes JSON bodies as strings by default
   expect(String(captured[0].data)).toContain('"hidden":true');
 });
-
