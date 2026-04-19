@@ -1,79 +1,171 @@
-# Product Engineering Challenge
+# HalpRent — Rental listings platform
 
-This is a take-home challenge designed to test your product engineering skills — not just technical aptitude, but your ability to think through stated product goals, ask clarifying questions, make obvious enhancements with justification, and develop features end to end.
+HalpRent is a full-stack **property-management web application** for small landlords: browse and filter rental listings, open a listing for rich detail (lease, property stats, lead activity), and run **advanced search** with location and structured filters. The backend is a **Rails 8 JSON API** with session-based auth, **CanCan** authorization (admin vs property owner scopes), and **PostGIS** for geo-aware data. The frontend is a **React 19** SPA (Vite, Chakra UI v3, TypeScript) aimed at operators and admins.
 
-## What You'll Do
+The product narrative and domain are documented in-app under **About the Business** (`/business`) and **About the Tech Stack** (`/tech-stack`). This README describes how the repository is organized, how to run it, and how the pieces fit together.
 
-Choose one or more features from the list your interviewer provided and implement them. You're free to add new features, clean up existing abstractions, or do a mix of both. **What** you accomplish matters less than **how** you think about it — your thought process, the trade-offs you weigh, and how you arrive at decisions are what we're evaluating.
+---
 
-**Time box: aim to spend less than 3 hours total.**
+## Screenshots
 
-### Keep a Running List of Questions
+Visual reference for the main UI surfaces. Files live in [`screenshots/`](screenshots/).
 
-As you work, keep a list of questions you'd normally raise in a scoping or planning meeting — anything unclear in the spec, assumptions you're making, suggestions for the product or business teams, edge cases worth discussing, etc. Bring this list to the follow-up conversation. This is an important part of the exercise.
+### Listings
 
-### Submitting Your Work
+**Desktop**
 
-When you're done, open a pull request against this repo.
+![Listings — desktop](./screenshots/Listing_web.png)
 
-## LLM Usage
+**Mobile**
 
-You're welcome to use LLM-assisted tooling (Claude Code, Codex, Cursor, etc.) if that's part of your normal workflow. If you don't have your own setup, ask your interviewer for an API key to use with [OpenRouter](https://openrouter.ai). LLM usage is **not** required, but if you do use one, be prepared to discuss your prompting strategies and how you worked with the tool during the challenge.
+![Listings — mobile](./screenshots/Listing_mobile.png)
 
-## Tech Stack
+### Listing detail
 
-| Layer | Stack |
-|---|---|
+**Desktop**
+
+![Listing detail — desktop](./screenshots/Detail_web.png)
+
+**Mobile**
+
+![Listing detail — mobile](./screenshots/Detail_mobile.png)
+
+**Alternate / empty state**
+
+![Listing detail — alternate](./screenshots/Detail_empty.png)
+
+### Advanced search
+
+![Advanced search — filters and location](./screenshots/Advanced-Search_1.png)
+
+![Advanced search — continued](./screenshots/Advanced-Search_2.png)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph client [Browser]
+    SPA[React SPA]
+  end
+  subgraph compose [Docker Compose]
+    FE[Vite dev server]
+    BE[Rails API]
+    SK[Sidekiq]
+    PG[(PostgreSQL + PostGIS)]
+    RD[(Redis)]
+  end
+  SPA -->|HTTP /api/v1| FE
+  FE -->|proxy| BE
+  BE --> PG
+  BE --> RD
+  SK --> RD
+  SK --> PG
+```
+
+| Layer | Technology |
+|-------|------------|
 | **Database** | PostgreSQL 18 + PostGIS |
-| **Backend** | Rails 8.1 API (Ruby), Sidekiq, Redis |
+| **Backend** | Rails 8.1 API-only, Sidekiq, Redis, CanCan, Pagy |
 | **Frontend** | TypeScript, React 19, Chakra UI v3, Vite |
-| **Runtime** | Bun (frontend package manager + dev server) |
-| **Testing** | RSpec (backend), Vitest (frontend), Playwright (e2e) |
+| **Frontend runtime** | Bun (package manager + scripts inside Docker) |
+| **Testing** | RSpec (backend), Vitest unit/component (frontend), Playwright (e2e) |
 
-Everything runs in Docker Compose. See [`docker-compose.yml`](docker-compose.yml) for the full service configuration.
+- **API base path:** `/api/v1` (proxied from the Vite dev server to the backend; see [`docker-compose.yml`](docker-compose.yml) and [`frontend/vite.config.ts`](frontend/vite.config.ts)).
+- **Session:** cookie-backed Rails session for JSON API clients (`ApplicationController` + `SessionsController`).
+- **Authorization:** `Ability` maps **admin** (full listing access) and **owner** (listings tied to `RentalPropertyPlan` identifiers). Users without an owner scope who are not admins cannot access `/listings` (the UI sends them to `/business`).
 
-## Getting Started
+---
 
-**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS) or Docker Engine + Compose plugin (Linux).
+## Repository layout
+
+| Path | Purpose |
+|------|---------|
+| [`backend/`](backend/) | Rails app: models, controllers, jobs, specs, `db/schema.rb`, seeds |
+| [`frontend/`](frontend/) | React app: `src/pages`, `src/features`, `src/api`, Vitest + Playwright tests |
+| [`bin/`](bin/) | **Entry point for all commands** — wrappers that run tools inside Docker |
+| [`screenshots/`](screenshots/) | UI screenshots for documentation and design reference |
+
+---
+
+## Features (product surface)
+
+- **Authentication:** sign-in page, session create/destroy/show (`/api/v1/session`).
+- **Listings index:** pagination, sorting, status and “days on market” style filters, grid/list density, **advanced search** drawer (filters + location).
+- **Listing detail:** metadata, lease summary, **lead activity** (applications, inquiries, tours) with API-backed feeds.
+- **Static info pages:** business context and tech stack (`/business`, `/tech-stack`).
+- **Health:** `/api/v1/up` used by the footer status badge and Docker healthchecks.
+
+For generated HTTP documentation from request specs, run `bin/test openapi` — output is written to [`backend/doc/openapi.json`](backend/doc/openapi.json).
+
+---
+
+## Prerequisites
+
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS) or Docker Engine + Compose plugin (Linux). **Do not rely on a local Ruby, Bun, or Node install** for project commands — use the `bin/` scripts (see [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md)).
+
+---
+
+## Getting started
 
 ```sh
 bin/setup
 ```
 
-This builds images, starts all services, and seeds the database. Once it finishes, visit **http://localhost:5173**.
+This builds images, starts services, and seeds the database. Then open **http://localhost:5173** (frontend). The API is exposed at **http://localhost:4242** by default; the SPA proxies `/api/v1` to that service.
 
-### Seed Accounts
+### Seed accounts
 
-| Account | Email | Password |
-|---|---|---|
-| Admin | `admintest@example.com` | `admintest` |
-| Owner | One per seeded `Owner` record (uses the owner's email) | `ownertest` |
+| Role | Email | Password |
+|------|-------|----------|
+| **Admin** | `admintest@example.com` | `admintest` |
+| **Owner** | One per seeded `Owner` record (owner’s email) | `ownertest` |
 
-## `bin/*` Scripts
+Use `bin/top-users` and `bin/qa-listings` for discovery of high-activity accounts and listings during QA.
 
-All commands run from the project root. These scripts execute inside Docker containers, so you don't need Ruby, Bun, or Node installed locally.
+---
+
+## `bin/*` scripts
+
+All commands run from the **repository root**. Scripts execute inside Docker containers.
 
 | Script | Purpose |
-|---|---|
+|--------|---------|
 | `bin/setup` | Build images, start services, seed the database |
-| `bin/rails <cmd>` | Run Rails commands in the backend container (e.g. `bin/rails console`, `bin/rails db:migrate`) |
-| `bin/test` | Run tests — `bin/test backend`, `bin/test frontend`, `bin/test e2e`, or `bin/test all` |
-| `bin/exec <service> <cmd>` | Run an arbitrary command in any service container |
-| `bin/fmt` | Auto-format backend (rubyfmt) and frontend (Biome) code |
-| `bin/lint` | Lint and security-check backend (RuboCop, Brakeman) and frontend (Biome, tsgo) |
-| `bin/db-restore` | Reset the development database to its original seed state |
-| `bin/docker-clean` | Remove project containers, volumes, and images for a clean slate |
-| `bin/top-users` | Show the top 20 owner accounts ranked by listing activity (for QA login) |
-| `bin/qa-listings` | Show the 20 highest- and 20 lowest-activity listings by ID (for QA) |
+| `bin/rails <cmd>` | Rails in the backend container (e.g. `bin/rails console`, `bin/rails db:migrate`) |
+| `bin/exec <service> <cmd>` | Arbitrary command in a service (`backend`, `frontend`, `test-runner`, …) |
+| `bin/test` | Show targets; `bin/test backend` · `frontend` · `e2e` · `all` · `openapi` |
+| `bin/fmt` | Format (rubyfmt + Biome); optional `backend`, `frontend`, or `all` |
+| `bin/lint` | Lint + typecheck (RuboCop, Brakeman, Biome, tsgo); optional `backend`, `frontend`, or `all`, and `--fix` |
+| `bin/db-restore` | Reset the development DB to the original seed state |
+| `bin/docker-clean` | Remove project containers, volumes, and images |
+| `bin/top-users` | Top 20 owner accounts by listing activity |
+| `bin/qa-listings` | High/low activity listings by ID |
 
 <details>
-<summary>Seed data maintenance scripts</summary>
-
-These are used to regenerate the seed data and are unlikely to be needed during normal development.
+<summary>Seed data maintenance (regenerating fixtures)</summary>
 
 | Script | Purpose |
-|---|---|
-| `bin/db-generate` | Regenerate all fixture JSON, re-seed the database, and produce a fresh `seed.dump` |
-| `bin/db-dump` | Dump the development database to `backend/db/seed.dump` |
+|--------|---------|
+| `bin/db-generate` | Regenerate fixture JSON, re-seed, refresh `seed.dump` |
+| `bin/db-dump` | Dump development DB to `backend/db/seed.dump` |
 
 </details>
+
+---
+
+## AI-assisted development
+
+This repo is set up so **coding agents** (Cursor, Claude Code, and similar) can work quickly without guessing at tooling:
+
+- **[`AGENTS.md`](AGENTS.md)** — rules for agent-style tools (commands, layout, workflow).
+- **[`CLAUDE.md`](CLAUDE.md)** — same command contract for Claude-oriented workflows.
+
+Always use **`bin/exec`**, **`bin/lint`**, **`bin/test`**, and **`bin/fmt`** instead of running `bundle exec`, `bun`, or `npm` on the host. For **UI intent**, refer to **`screenshots/`** and this README.
+
+---
+
+## Background
+
+This codebase began as a **product engineering interview challenge**: the emphasis is on product thinking, scope, and end-to-end delivery as much as raw coding. The HalpRent scenario is fictional; the workflows and trade-offs are modeled on real property-management problems. The application is suitable as a **long-lived portfolio or learning project** — the docs above describe the system on its own terms, not only as an exercise.
