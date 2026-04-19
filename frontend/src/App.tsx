@@ -20,7 +20,6 @@ import { toastStore } from "./components/toaster";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { AppLayout } from "./layouts/AppLayout";
 import { BusinessPage } from "./pages/BusinessPage";
-import { ChallengePage } from "./pages/ChallengePage";
 import { ListingDetailPage } from "./pages/ListingDetailPage";
 import { ListingsPage } from "./pages/ListingsPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -44,7 +43,7 @@ function OwnerOrAdminRoute({ children }: { children: React.ReactNode }) {
     );
   }
   if (user.role !== "admin" && user.owner_id == null) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/business" replace />;
   }
   return children;
 }
@@ -72,7 +71,7 @@ export function App() {
           <AuthProvider>
             <Routes>
               <Route element={<AppLayout />}>
-                <Route path="/" element={<ChallengePage />} />
+                <Route path="/" element={<Navigate to="/listings" replace />} />
                 <Route path="/business" element={<BusinessPage />} />
                 <Route path="/tech-stack" element={<TechStackPage />} />
                 <Route

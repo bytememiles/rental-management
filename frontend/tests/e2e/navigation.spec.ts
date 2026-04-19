@@ -60,13 +60,13 @@ authenticatedTest.describe("Navigation (authenticated)", () => {
   );
 
   authenticatedTest(
-    "navigates back to homepage via title link",
+    "navigates back to listings via title link",
     async ({ page }) => {
-      await page.goto("/listings");
+      await page.goto("/business");
       await page.getByRole("link", { name: "Interview Challenge" }).click();
-      await expect(page).toHaveURL("/");
+      await expect(page).toHaveURL("/listings");
       await expect(
-        page.getByRole("heading", { name: "The Challenge" }),
+        page.getByRole("heading", { name: "Listings" }),
       ).toBeVisible();
     },
   );

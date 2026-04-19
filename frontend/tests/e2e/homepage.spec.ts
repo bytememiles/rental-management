@@ -18,13 +18,9 @@ test.describe("Homepage", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("displays the challenge introduction", async ({ page }) => {
-    await expect(
-      page.getByRole("heading", {
-        name: "The Challenge",
-      }),
-    ).toBeVisible();
-    await expect(page.getByText("product engineering skills")).toBeVisible();
+  test("redirects guests from the app root to sign in", async ({ page }) => {
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
   test("shows API connected badge when health check succeeds", async ({

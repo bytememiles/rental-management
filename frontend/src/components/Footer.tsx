@@ -40,15 +40,6 @@ export function Footer() {
                   About the Business
                 </Text>
               </Link>
-              <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
-                <Text
-                  fontSize="sm"
-                  fontWeight={pathname === "/" ? "semibold" : "normal"}
-                  _hover={{ opacity: 0.8 }}
-                >
-                  About the Challenge
-                </Text>
-              </Link>
               <Link
                 to="/tech-stack"
                 style={{ textDecoration: "none", color: "inherit" }}

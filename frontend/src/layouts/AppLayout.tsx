@@ -45,7 +45,7 @@ export function AppLayout() {
                 letterSpacing="tight"
               >
                 <Link
-                  to="/"
+                  to="/listings"
                   style={{ textDecoration: "none", color: "inherit" }}
                 >
                   Interview Challenge

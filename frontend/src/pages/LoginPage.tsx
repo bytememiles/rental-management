@@ -37,7 +37,7 @@ export function LoginPage() {
 
     try {
       await login(email, password, remember);
-      const destination = redirectState?.from ?? "/";
+      const destination = redirectState?.from ?? "/listings";
       toastStore.create({
         title: "Signed in successfully",
         type: "success",
